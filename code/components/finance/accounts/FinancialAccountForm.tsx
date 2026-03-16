@@ -8,6 +8,7 @@ import { useKeyboardVisible } from "@/lib/hooks/useKeyboardVisible"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 import {
   Select,
   SelectTrigger,
@@ -97,7 +98,7 @@ export default function FinancialAccountForm({ account, onCancel }: FinancialAcc
         </h3>
 
         <div>
-          <Label>Tipo de Cuenta *</Label>
+          <Label>Tipo de Cuenta * <HelpTooltip text="Selecciona el tipo: Tarjeta de Debito (cuenta bancaria), Efectivo (cartera) o Ahorro (cuenta de ahorro)." /></Label>
           <div className="grid grid-cols-3 gap-3">
             {ACCOUNT_TYPES.map((type) => (
               <button
@@ -118,7 +119,7 @@ export default function FinancialAccountForm({ account, onCancel }: FinancialAcc
         </div>
 
         <div>
-          <Label>Nombre *</Label>
+          <Label>Nombre * <HelpTooltip text="Nombre para identificar tu cuenta. Ej: 'BBVA Debito', 'Cartera', 'Nu Ahorro'." /></Label>
           <Input
             type="text"
             value={name}
@@ -132,7 +133,7 @@ export default function FinancialAccountForm({ account, onCancel }: FinancialAcc
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Balance Inicial</Label>
+            <Label>Balance Inicial <HelpTooltip text="Saldo actual o inicial de la cuenta. Se actualizara automaticamente con tus transacciones." /></Label>
             <Input
               type="number"
               value={balance}
@@ -143,7 +144,7 @@ export default function FinancialAccountForm({ account, onCancel }: FinancialAcc
             />
           </div>
           <div>
-            <Label>Moneda</Label>
+            <Label>Moneda <HelpTooltip text="Moneda principal de la cuenta: MXN (pesos mexicanos) o USD (dolares americanos)." /></Label>
             <Select value={currency} onValueChange={(v) => setCurrency(v)}>
               <SelectTrigger className="mt-1">
                 <SelectValue />

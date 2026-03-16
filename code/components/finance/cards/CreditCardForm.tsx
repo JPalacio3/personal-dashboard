@@ -8,6 +8,7 @@ import { useKeyboardVisible } from "@/lib/hooks/useKeyboardVisible"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 
 const CARD_COLORS = [
   { value: "#3B82F6", label: "Azul" },
@@ -98,7 +99,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
         </h3>
 
         <div>
-          <Label>Nombre de la Tarjeta *</Label>
+          <Label>Nombre de la Tarjeta * <HelpTooltip text="Nombre para identificar tu tarjeta. Ej: 'BBVA Oro', 'Nu', 'Citibanamex Platinum'." /></Label>
           <Input
             type="text"
             value={name}
@@ -112,7 +113,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Limite de Credito *</Label>
+            <Label>Limite de Credito * <HelpTooltip text="Limite maximo de credito aprobado por el banco. Rango comun: $5,000 - $200,000 MXN." /></Label>
             <Input
               type="number"
               value={creditLimit}
@@ -125,7 +126,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
             />
           </div>
           <div>
-            <Label>Saldo Actual</Label>
+            <Label>Saldo Actual <HelpTooltip text="Deuda actual en la tarjeta. Se actualizara con las transacciones que registres." /></Label>
             <Input
               type="number"
               value={currentBalance}
@@ -139,7 +140,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
         </div>
 
         <div>
-          <Label>Tasa de Interes Anual (%) *</Label>
+          <Label>Tasa de Interes Anual (%) * <HelpTooltip text="Tasa de interes anualizada (CAT). Rango tipico en Mexico: 25-50%. Consultala en tu estado de cuenta." /></Label>
           <Input
             type="number"
             value={annualInterestRate}
@@ -155,7 +156,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Dia de Corte (1-31) *</Label>
+            <Label>Dia de Corte (1-31) * <HelpTooltip text="Dia del mes en que se cierra tu periodo de facturacion. Aparece en tu estado de cuenta." /></Label>
             <Input
               type="number"
               value={cutoffDay}
@@ -168,7 +169,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
             />
           </div>
           <div>
-            <Label>Dia de Pago (1-31) *</Label>
+            <Label>Dia de Pago (1-31) * <HelpTooltip text="Fecha limite para pagar sin generar intereses. Generalmente 15-20 dias despues del corte." /></Label>
             <Input
               type="number"
               value={paymentDay}
@@ -183,7 +184,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
         </div>
 
         <div>
-          <Label>Color</Label>
+          <Label>Color <HelpTooltip text="Color para identificar visualmente tu tarjeta en el dashboard. Puramente estetico." /></Label>
           <div className="flex gap-2 flex-wrap">
             {CARD_COLORS.map((c) => (
               <button

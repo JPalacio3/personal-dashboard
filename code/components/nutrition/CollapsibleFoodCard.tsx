@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 
 interface MealFormData {
   name: string
@@ -158,7 +159,7 @@ export default function CollapsibleFoodCard({
         <div className="p-4 space-y-3 bg-white dark:bg-gray-800">
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <Label className="text-xs text-gray-600 dark:text-gray-400">Nombre *</Label>
+              <Label className="text-xs text-gray-600 dark:text-gray-400">Nombre * <HelpTooltip text="Nombre del alimento individual. Ej: 'Avena', 'Pechuga de pollo', 'Platano'." /></Label>
               <Input
                 type="text"
                 {...form.register(`foodItems.${index}.name`)}
@@ -172,7 +173,7 @@ export default function CollapsibleFoodCard({
               )}
             </div>
             <div>
-              <Label className="text-xs text-gray-600 dark:text-gray-400">Cantidad *</Label>
+              <Label className="text-xs text-gray-600 dark:text-gray-400">Cantidad * <HelpTooltip text="Cantidad consumida del alimento. Usa la unidad que te sea mas practica (gramos, piezas, tazas)." /></Label>
               <Input
                 type="number"
                 {...form.register(`foodItems.${index}.quantity`, { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -183,7 +184,7 @@ export default function CollapsibleFoodCard({
               />
             </div>
             <div>
-              <Label className="text-xs text-gray-600 dark:text-gray-400">Unidad *</Label>
+              <Label className="text-xs text-gray-600 dark:text-gray-400">Unidad * <HelpTooltip text="Unidad de medida: g (gramos), ml (mililitros), oz (onzas), pza (piezas), taza, etc." /></Label>
               <Input
                 type="text"
                 {...form.register(`foodItems.${index}.unit`)}
@@ -195,7 +196,7 @@ export default function CollapsibleFoodCard({
 
           <div className="grid grid-cols-4 gap-3">
             <div>
-              <Label className="text-xs text-gray-600 dark:text-gray-400">Cal</Label>
+              <Label className="text-xs text-gray-600 dark:text-gray-400">Cal <HelpTooltip text="Calorias totales del alimento. Consulta la etiqueta nutricional o una app de nutricion." /></Label>
               <Input
                 type="number"
                 {...form.register(`foodItems.${index}.calories`, {
@@ -207,7 +208,7 @@ export default function CollapsibleFoodCard({
               />
             </div>
             <div>
-              <Label className="text-xs text-gray-600 dark:text-gray-400">Prot (g)</Label>
+              <Label className="text-xs text-gray-600 dark:text-gray-400">Prot (g) <HelpTooltip text="Proteina en gramos. Objetivo diario recomendado: 1.6-2.2 g por kg de peso corporal." /></Label>
               <Input
                 type="number"
                 {...form.register(`foodItems.${index}.protein`, {
@@ -220,7 +221,7 @@ export default function CollapsibleFoodCard({
               />
             </div>
             <div>
-              <Label className="text-xs text-gray-600 dark:text-gray-400">Carbs (g)</Label>
+              <Label className="text-xs text-gray-600 dark:text-gray-400">Carbs (g) <HelpTooltip text="Carbohidratos en gramos. Fuente principal de energia. Rango diario tipico: 200-400 g." /></Label>
               <Input
                 type="number"
                 {...form.register(`foodItems.${index}.carbs`, {
@@ -233,7 +234,7 @@ export default function CollapsibleFoodCard({
               />
             </div>
             <div>
-              <Label className="text-xs text-gray-600 dark:text-gray-400">Grasas (g)</Label>
+              <Label className="text-xs text-gray-600 dark:text-gray-400">Grasas (g) <HelpTooltip text="Grasas en gramos. Esenciales para hormonas y absorcion de vitaminas. Rango diario: 50-100 g." /></Label>
               <Input
                 type="number"
                 {...form.register(`foodItems.${index}.fats`, {

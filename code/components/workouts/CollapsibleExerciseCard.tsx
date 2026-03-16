@@ -31,6 +31,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 
 interface SetDetail {
   setNumber: number
@@ -241,7 +242,7 @@ export default function CollapsibleExerciseCard({
               name={`exercises.${index}.exerciseTypeId`}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs text-gray-600 dark:text-gray-400">Tipo de Ejercicio *</FormLabel>
+                  <FormLabel className="text-xs text-gray-600 dark:text-gray-400">Tipo de Ejercicio * <HelpTooltip text="Selecciona el ejercicio que vas a realizar. Busca por nombre: Press de banca, Sentadilla, Curl, etc." /></FormLabel>
                   <FormControl>
                     <SmartCombobox
                       catalogType="exercise_category"
@@ -286,7 +287,7 @@ export default function CollapsibleExerciseCard({
                 name={`exercises.${index}.muscleGroupId`}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs text-gray-600 dark:text-gray-400">Grupo Muscular (Opcional)</FormLabel>
+                    <FormLabel className="text-xs text-gray-600 dark:text-gray-400">Grupo Muscular <HelpTooltip text="Musculo principal trabajado. Se auto-detecta segun el ejercicio. Ej: Pecho, Espalda, Pierna." /></FormLabel>
                     <FormControl>
                       <SmartCombobox
                         catalogType="muscle_group"
@@ -306,7 +307,7 @@ export default function CollapsibleExerciseCard({
                 name={`exercises.${index}.equipmentId`}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs text-gray-600 dark:text-gray-400">Equipo (Opcional)</FormLabel>
+                    <FormLabel className="text-xs text-gray-600 dark:text-gray-400">Equipo <HelpTooltip text="Equipamiento usado: Barra, Mancuernas, Maquina, Polea, Peso corporal, etc." /></FormLabel>
                     <FormControl>
                       <SmartCombobox
                         catalogType="equipment_type"
@@ -324,7 +325,7 @@ export default function CollapsibleExerciseCard({
 
           <div className="flex flex-wrap items-end gap-3">
             <div className="w-20">
-              <Label className="text-xs text-gray-600 dark:text-gray-400">Series *</Label>
+              <Label className="text-xs text-gray-600 dark:text-gray-400">Series * <HelpTooltip text="Numero de series por ejercicio. Rango recomendado: 3-5 series para hipertrofia." /></Label>
               <NativeNumberSelect
                 value={sets || ""}
                 onValueChange={(v) => form.setValue(`exercises.${index}.sets`, Number(v))}
@@ -339,7 +340,7 @@ export default function CollapsibleExerciseCard({
               )}
             </div>
             <div className="w-20">
-              <Label className="text-xs text-gray-600 dark:text-gray-400">Reps *</Label>
+              <Label className="text-xs text-gray-600 dark:text-gray-400">Reps * <HelpTooltip text="Repeticiones por serie. Fuerza: 1-5, Hipertrofia: 6-12, Resistencia: 12-20+." /></Label>
               <NativeNumberSelect
                 value={reps || ""}
                 onValueChange={(v) => form.setValue(`exercises.${index}.reps`, Number(v))}
@@ -354,7 +355,7 @@ export default function CollapsibleExerciseCard({
               )}
             </div>
             <div className="max-w-[200px]">
-              <Label className="text-xs text-gray-600 dark:text-gray-400">Peso</Label>
+              <Label className="text-xs text-gray-600 dark:text-gray-400">Peso <HelpTooltip text="Peso usado en kg o lbs. Dejalo vacio para ejercicios con peso corporal." /></Label>
               <div className="flex gap-1">
                 <Input
                   type="number"
@@ -389,7 +390,7 @@ export default function CollapsibleExerciseCard({
           {/* Per-set detail rows */}
           {sets > 0 && setDetails.length > 0 && (
             <div className="space-y-1.5">
-              <Label className="text-xs text-gray-600 dark:text-gray-400">Detalle por serie</Label>
+              <Label className="text-xs text-gray-600 dark:text-gray-400">Detalle por serie <HelpTooltip text="Ajusta las reps y peso individualmente por cada serie. Marca con check las series completadas." /></Label>
               <div className="grid grid-cols-[auto_1fr_1fr_auto] gap-x-2 gap-y-1 items-center text-xs text-gray-500 dark:text-gray-400">
                 <span></span>
                 <span className="text-center">Reps</span>

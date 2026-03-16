@@ -17,6 +17,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 
 const swimmingFormSchema = z.object({
   name: z.string().min(3, "Minimo 3 caracteres").max(100),
@@ -133,7 +134,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Detalles de la Sesion</h3>
 
         <div>
-          <Label>Nombre *</Label>
+          <Label>Nombre * <HelpTooltip text="Nombre descriptivo de tu sesion de natacion. Ej: 'Natacion mañana', 'Entrenamiento intervalos'." /></Label>
           <Input
             type="text"
             {...form.register("name")}
@@ -147,7 +148,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Fecha *</Label>
+            <Label>Fecha * <HelpTooltip text="Fecha en que realizaste la sesion de natacion." /></Label>
             <Input
               type="date"
               {...form.register("date")}
@@ -155,7 +156,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
             />
           </div>
           <div>
-            <Label>Duracion (min)</Label>
+            <Label>Duracion (min) <HelpTooltip text="Tiempo total en la alberca en minutos. Rango recomendado: 30-60 min." /></Label>
             <Input
               type="number"
               {...form.register("duration", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -172,7 +173,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Distancia (m)</Label>
+            <Label>Distancia (m) <HelpTooltip text="Distancia total nadada en metros. Rango tipico: 500-3000 m por sesion." /></Label>
             <Input
               type="number"
               {...form.register("distance", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -183,7 +184,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
             />
           </div>
           <div>
-            <Label>Vueltas</Label>
+            <Label>Vueltas <HelpTooltip text="Numero de largos completados. Se calcula automaticamente si sabes la distancia y el tamaño de la alberca." /></Label>
             <Input
               type="number"
               {...form.register("laps", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -196,7 +197,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Alberca</Label>
+            <Label>Alberca <HelpTooltip text="Tamaño de la alberca: 25 m (olimpica corta) o 50 m (olimpica). Ayuda a calcular distancia por vuelta." /></Label>
             <Select
               value={form.watch("poolSize") || ""}
               onValueChange={(val) => form.setValue("poolSize", val as "25" | "50", { shouldValidate: true })}
@@ -211,7 +212,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
             </Select>
           </div>
           <div>
-            <Label>Estilo</Label>
+            <Label>Estilo <HelpTooltip text="Estilo predominante de nado: Libre, Dorso, Pecho, Mariposa o Mixto." /></Label>
             <Select
               value={form.watch("strokeType") || ""}
               onValueChange={(val) => form.setValue("strokeType", val as SwimmingFormData["strokeType"], { shouldValidate: true })}
@@ -230,7 +231,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>FC Promedio (bpm)</Label>
+            <Label>FC Promedio (bpm) <HelpTooltip text="Frecuencia cardiaca promedio durante la sesion. Rango tipico: 120-170 bpm dependiendo de la intensidad." /></Label>
             <Input
               type="number"
               {...form.register("avgHeartRate", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -241,7 +242,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
             />
           </div>
           <div>
-            <Label>Calorias (kcal)</Label>
+            <Label>Calorias (kcal) <HelpTooltip text="Estimacion de calorias quemadas. Rango tipico en natacion: 300-700 kcal por hora." /></Label>
             <Input
               type="number"
               {...form.register("caloriesBurned", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -254,7 +255,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <Label>Notas</Label>
+        <Label>Notas <HelpTooltip text="Observaciones sobre la sesion: condiciones de la alberca, como te sentiste, objetivos cumplidos." /></Label>
         <Textarea
           {...form.register("notes")}
           rows={2}

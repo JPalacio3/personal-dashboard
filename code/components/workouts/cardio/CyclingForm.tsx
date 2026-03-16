@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 
 const cyclingFormSchema = z.object({
   name: z.string().min(3, "Minimo 3 caracteres").max(100),
@@ -118,7 +119,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Detalles de la Sesion</h3>
 
         <div>
-          <Label>Nombre *</Label>
+          <Label>Nombre * <HelpTooltip text="Nombre descriptivo de tu ruta. Ej: 'Ruta dominical', 'MTB cerro', 'Rodada nocturna'." /></Label>
           <Input
             type="text"
             {...form.register("name")}
@@ -132,7 +133,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Fecha *</Label>
+            <Label>Fecha * <HelpTooltip text="Fecha en que realizaste la ruta en bicicleta." /></Label>
             <Input
               type="date"
               {...form.register("date")}
@@ -140,7 +141,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
             />
           </div>
           <div>
-            <Label>Duracion (min)</Label>
+            <Label>Duracion (min) <HelpTooltip text="Tiempo total de rodada en minutos. Rango recomendado: 30-180 min." /></Label>
             <Input
               type="number"
               {...form.register("duration", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -157,7 +158,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Distancia (km)</Label>
+            <Label>Distancia (km) <HelpTooltip text="Distancia total recorrida en kilometros. Rango tipico: 15-100 km por rodada." /></Label>
             <Input
               type="number"
               {...form.register("distance", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -168,7 +169,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
             />
           </div>
           <div>
-            <Label>Vel. Promedio (km/h)</Label>
+            <Label>Vel. Promedio (km/h) <HelpTooltip text="Velocidad promedio en km/h. Rango tipico: 20-35 km/h en ruta, 10-20 km/h en MTB." /></Label>
             <Input
               type="number"
               {...form.register("avgSpeed", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -182,7 +183,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Vel. Maxima (km/h)</Label>
+            <Label>Vel. Maxima (km/h) <HelpTooltip text="Velocidad maxima alcanzada durante la rodada. Util para medir picos de rendimiento." /></Label>
             <Input
               type="number"
               {...form.register("maxSpeed", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -193,7 +194,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
             />
           </div>
           <div>
-            <Label>Desnivel (m)</Label>
+            <Label>Desnivel (m) <HelpTooltip text="Metros de elevacion total ganados. Rutas planas: 0-100 m, montaña: 500-2000+ m." /></Label>
             <Input
               type="number"
               {...form.register("elevationGain", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -206,7 +207,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>FC Promedio (bpm)</Label>
+            <Label>FC Promedio (bpm) <HelpTooltip text="Frecuencia cardiaca promedio. Rango tipico: 120-170 bpm dependiendo de la intensidad." /></Label>
             <Input
               type="number"
               {...form.register("avgHeartRate", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -217,7 +218,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
             />
           </div>
           <div>
-            <Label>Calorias (kcal)</Label>
+            <Label>Calorias (kcal) <HelpTooltip text="Estimacion de calorias quemadas. Rango tipico: 300-1000 kcal por hora en ciclismo." /></Label>
             <Input
               type="number"
               {...form.register("caloriesBurned", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -230,7 +231,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <Label>Notas</Label>
+        <Label>Notas <HelpTooltip text="Observaciones sobre la rodada: terreno, mecanica, clima, como te sentiste." /></Label>
         <Textarea
           {...form.register("notes")}
           rows={2}

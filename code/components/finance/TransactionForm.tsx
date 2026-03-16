@@ -10,6 +10,7 @@ import CreditCardSelector from "@/components/finance/cards/CreditCardSelector"
 import { CheckIcon } from "@heroicons/react/24/outline"
 import { useKeyboardVisible } from "@/lib/hooks/useKeyboardVisible"
 import { Label } from "@/components/ui/label"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
@@ -203,7 +204,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Tipo *</Label>
+            <Label>Tipo * <HelpTooltip text="Clasifica tu transaccion: Ingreso, Gasto, Transferencia, etc. Define las categorias disponibles." /></Label>
             <CategorySelector
               catalogType="transaction_category"
               value={typeId}
@@ -217,7 +218,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
           </div>
 
           <div>
-            <Label>Monto *</Label>
+            <Label>Monto * <HelpTooltip text="Cantidad de dinero de la transaccion. Selecciona la moneda (MXN o USD) junto al campo." /></Label>
             <div className="flex gap-2">
               <Input
                 type="number"
@@ -244,7 +245,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Categoria *</Label>
+            <Label>Categoria * <HelpTooltip text="Subcategoria de la transaccion para un mejor desglose. Primero selecciona el tipo para ver las opciones." /></Label>
             <CategorySelector
               catalogType="transaction_category"
               value={categoryId}
@@ -260,7 +261,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
           </div>
 
           <div>
-            <Label>Fecha *</Label>
+            <Label>Fecha * <HelpTooltip text="Fecha en que se realizo la transaccion. Importante para el seguimiento mensual de tus finanzas." /></Label>
             <Input
               type="date"
               value={date}
@@ -271,7 +272,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
         </div>
 
         <div>
-          <Label>Descripcion</Label>
+          <Label>Descripcion <HelpTooltip text="Notas opcionales sobre la transaccion. Ej: 'Compra en Costco', 'Nomina quincenal'." /></Label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -321,7 +322,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
 
             {fundingSource === "account" && accounts.length > 0 && (
               <div>
-                <Label>Cuenta de Origen</Label>
+                <Label>Cuenta de Origen <HelpTooltip text="Cuenta de donde sale el dinero. Puede ser tu tarjeta de debito, efectivo o cuenta de ahorro." /></Label>
                 <AccountSelector
                   accounts={accounts}
                   value={fromAccountId}
@@ -333,7 +334,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
 
             {fundingSource === "card" && cards.length > 0 && (
               <div>
-                <Label>Tarjeta de Credito</Label>
+                <Label>Tarjeta de Credito <HelpTooltip text="Tarjeta de credito usada para esta compra. Los cargos se reflejaran en el saldo de la tarjeta." /></Label>
                 <CreditCardSelector
                   cards={cards}
                   value={creditCardId}
@@ -345,7 +346,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
 
             {isTransfer && accounts.length > 1 && (
               <div>
-                <Label>Cuenta Destino</Label>
+                <Label>Cuenta Destino <HelpTooltip text="Cuenta que recibe el dinero en una transferencia. Solo aplica para transacciones de tipo transferencia." /></Label>
                 <AccountSelector
                   accounts={accounts.filter(a => a.id !== fromAccountId)}
                   value={toAccountId}

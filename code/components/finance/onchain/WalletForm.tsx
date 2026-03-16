@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { createOnchainWallet } from "@/app/dashboard/finance/onchain/actions"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 
 interface WalletFormProps {
   onSuccess?: () => void
@@ -53,7 +54,7 @@ export default function WalletForm({ onSuccess }: WalletFormProps) {
 
       <div>
         <label htmlFor="address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-          Dirección (0x...)
+          Direccion (0x...) <HelpTooltip text="Direccion de tu wallet en formato hexadecimal (0x...). Debe ser una direccion valida de 42 caracteres en Ethereum/Arbitrum." />
         </label>
         <input
           type="text"
@@ -68,7 +69,7 @@ export default function WalletForm({ onSuccess }: WalletFormProps) {
 
       <div>
         <label htmlFor="label" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-          Nombre
+          Nombre <HelpTooltip text="Nombre descriptivo para identificar esta wallet. Ej: 'Mi wallet principal', 'Wallet DeFi', 'Hot wallet'." />
         </label>
         <input
           type="text"
@@ -83,7 +84,7 @@ export default function WalletForm({ onSuccess }: WalletFormProps) {
 
       <div>
         <label htmlFor="network" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-          Red
+          Red <HelpTooltip text="Red blockchain donde opera esta wallet. Arbitrum es una L2 de Ethereum con fees bajos." />
         </label>
         <select
           name="network"

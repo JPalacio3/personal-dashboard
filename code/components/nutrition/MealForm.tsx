@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 import {
   Select,
   SelectTrigger,
@@ -227,7 +228,7 @@ export default function MealForm({ meal }: MealFormProps) {
 
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <Label>Nombre *</Label>
+            <Label>Nombre * <HelpTooltip text="Nombre descriptivo de tu comida. Ej: 'Batido de desayuno', 'Ensalada con pollo', 'Snack pre-entreno'." /></Label>
             <Input
               type="text"
               {...form.register("name")}
@@ -240,7 +241,7 @@ export default function MealForm({ meal }: MealFormProps) {
           </div>
 
           <div>
-            <Label>Tipo *</Label>
+            <Label>Tipo * <HelpTooltip text="Momento del dia: Desayuno, Almuerzo, Cena o Merienda. Ayuda a organizar tus comidas diarias." /></Label>
             <Select
               value={form.watch("mealType")}
               onValueChange={(v) => form.setValue("mealType", v as MealFormData["mealType"])}
@@ -258,7 +259,7 @@ export default function MealForm({ meal }: MealFormProps) {
           </div>
 
           <div>
-            <Label>Fecha *</Label>
+            <Label>Fecha * <HelpTooltip text="Fecha en que consumiste esta comida. Se usa para calcular tus totales diarios de macronutrientes." /></Label>
             <Input
               type="date"
               {...form.register("date")}
@@ -271,7 +272,7 @@ export default function MealForm({ meal }: MealFormProps) {
         </div>
 
         <div>
-          <Label>Notas</Label>
+          <Label>Notas <HelpTooltip text="Observaciones opcionales: como te sentiste, si fue comida casera o restaurante, etc." /></Label>
           <Textarea
             {...form.register("notes")}
             rows={2}

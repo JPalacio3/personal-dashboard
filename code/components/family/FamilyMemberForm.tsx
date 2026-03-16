@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 
 interface ImportantDate {
   id?: string
@@ -127,9 +128,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label>
-              Nombre *
-            </Label>
+            <Label>Nombre * <HelpTooltip text="Nombre completo de la persona. Ej: 'Juan Perez', 'Maria Lopez'." /></Label>
             <Input
               type="text"
               value={name}
@@ -143,9 +142,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
           </div>
 
           <div>
-            <Label>
-              Relación *
-            </Label>
+            <Label>Relacion * <HelpTooltip text="Tu relacion con esta persona. Ej: 'Padre', 'Hermana', 'Amigo', 'Primo', 'Esposa'." /></Label>
             <Input
               type="text"
               value={relationship}
@@ -161,9 +158,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <Label>
-              Cumpleaños
-            </Label>
+            <Label>Cumpleaños <HelpTooltip text="Fecha de nacimiento. Se sincroniza automaticamente con las fechas importantes del CRM." /></Label>
             <Input
               type="date"
               value={birthday}
@@ -173,9 +168,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
           </div>
 
           <div>
-            <Label>
-              Correo Electrónico
-            </Label>
+            <Label>Correo Electronico <HelpTooltip text="Email de contacto de la persona. Util para mantener informacion actualizada." /></Label>
             <Input
               type="email"
               value={email}
@@ -186,9 +179,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
           </div>
 
           <div>
-            <Label>
-              Teléfono
-            </Label>
+            <Label>Telefono <HelpTooltip text="Numero de telefono con codigo de pais. Ej: '+52 555 123 4567'." /></Label>
             <Input
               type="tel"
               value={phone}
@@ -202,7 +193,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
 
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Notas
+            Notas <HelpTooltip text="Informacion adicional sobre la persona: gustos, intereses, notas personales que quieras recordar." />
           </label>
           <Textarea
             value={notes}
@@ -236,7 +227,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
             <div className="flex items-start justify-between gap-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
                 <div>
-                  <Label>Nombre del evento</Label>
+                  <Label>Nombre del evento <HelpTooltip text="Titulo del evento importante. Ej: 'Aniversario de bodas', 'Graduacion', 'Dia del padre'." /></Label>
                   <Input
                     type="text"
                     value={dateItem.title}
@@ -247,7 +238,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
                   />
                 </div>
                 <div>
-                  <Label>Fecha</Label>
+                  <Label>Fecha <HelpTooltip text="Fecha del evento. Si es recurrente, se usara como referencia para recordatorios futuros." /></Label>
                   <Input
                     type="date"
                     value={dateItem.date}

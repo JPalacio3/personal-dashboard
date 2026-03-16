@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
 import { useKeyboardVisible } from "@/lib/hooks/useKeyboardVisible"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 
 // Zod Schemas
 const setDetailSchema = z.object({
@@ -280,7 +281,7 @@ export default function WorkoutForm({ workout, onCancel }: WorkoutFormProps) {
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Detalles del Entrenamiento</h3>
 
           <div>
-            <Label>Nombre del Entrenamiento *</Label>
+            <Label>Nombre del Entrenamiento * <HelpTooltip text="Dale un nombre descriptivo a tu sesion. Ej: 'Dia de pecho', 'Full body'. Te ayuda a identificar rapidamente cada entrenamiento." /></Label>
             <Input
               type="text"
               {...form.register("name")}
@@ -294,7 +295,7 @@ export default function WorkoutForm({ workout, onCancel }: WorkoutFormProps) {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Fecha *</Label>
+              <Label>Fecha * <HelpTooltip text="Fecha en que realizaste el entrenamiento. Se usa para rastrear tu progreso a lo largo del tiempo." /></Label>
               <Input
                 type="date"
                 {...form.register("date")}
@@ -306,7 +307,7 @@ export default function WorkoutForm({ workout, onCancel }: WorkoutFormProps) {
             </div>
 
             <div>
-              <Label>Duracion (minutos)</Label>
+              <Label>Duracion (minutos) <HelpTooltip text="Tiempo total de la sesion en minutos. Rango recomendado: 30-90 min para pesas." /></Label>
               <Input
                 type="number"
                 {...form.register("duration", { setValueAs: (v) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -321,7 +322,7 @@ export default function WorkoutForm({ workout, onCancel }: WorkoutFormProps) {
           </div>
 
           <div>
-            <Label>Calorias quemadas (kcal)</Label>
+            <Label>Calorias quemadas (kcal) <HelpTooltip text="Estimacion de calorias quemadas durante la sesion. Rango tipico: 200-600 kcal dependiendo de la intensidad." /></Label>
             <Input
               type="number"
               {...form.register("caloriesBurned", { setValueAs: (v) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -336,7 +337,7 @@ export default function WorkoutForm({ workout, onCancel }: WorkoutFormProps) {
           </div>
 
           <div>
-            <Label>Notas</Label>
+            <Label>Notas <HelpTooltip text="Agrega observaciones sobre tu sesion: como te sentiste, lesiones, ajustes a futuro, etc." /></Label>
             <Textarea
               {...form.register("notes")}
               rows={2}

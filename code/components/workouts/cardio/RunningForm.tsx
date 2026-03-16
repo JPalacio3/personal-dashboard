@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
+import { HelpTooltip } from "@/components/ui/HelpTooltip"
 
 const runningFormSchema = z.object({
   name: z.string().min(3, "Minimo 3 caracteres").max(100),
@@ -114,7 +115,7 @@ export default function RunningForm({ workout }: RunningFormProps) {
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Detalles de la Sesion</h3>
 
         <div>
-          <Label>Nombre *</Label>
+          <Label>Nombre * <HelpTooltip text="Nombre descriptivo de tu carrera. Ej: 'Carrera matutina', 'Intervalos en pista'." /></Label>
           <Input
             type="text"
             {...form.register("name")}
@@ -128,7 +129,7 @@ export default function RunningForm({ workout }: RunningFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Fecha *</Label>
+            <Label>Fecha * <HelpTooltip text="Fecha en que realizaste la carrera." /></Label>
             <Input
               type="date"
               {...form.register("date")}
@@ -136,7 +137,7 @@ export default function RunningForm({ workout }: RunningFormProps) {
             />
           </div>
           <div>
-            <Label>Duracion (min)</Label>
+            <Label>Duracion (min) <HelpTooltip text="Tiempo total de carrera en minutos. Rango recomendado: 20-120 min." /></Label>
             <Input
               type="number"
               {...form.register("duration", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -153,7 +154,7 @@ export default function RunningForm({ workout }: RunningFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Distancia (km)</Label>
+            <Label>Distancia (km) <HelpTooltip text="Distancia recorrida en kilometros. Rango tipico: 3-21 km por sesion." /></Label>
             <Input
               type="number"
               {...form.register("distance", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -164,7 +165,7 @@ export default function RunningForm({ workout }: RunningFormProps) {
             />
           </div>
           <div>
-            <Label>Pace (min/km)</Label>
+            <Label>Pace (min/km) <HelpTooltip text="Ritmo promedio en minutos por kilometro. Rango tipico: 4.0-7.0 min/km para corredores recreativos." /></Label>
             <Input
               type="number"
               {...form.register("pace", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -178,7 +179,7 @@ export default function RunningForm({ workout }: RunningFormProps) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Desnivel (m)</Label>
+            <Label>Desnivel (m) <HelpTooltip text="Metros de elevacion ganados durante la ruta. Util para carreras en montaña o terreno inclinado." /></Label>
             <Input
               type="number"
               {...form.register("elevationGain", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -188,7 +189,7 @@ export default function RunningForm({ workout }: RunningFormProps) {
             />
           </div>
           <div>
-            <Label>FC Promedio (bpm)</Label>
+            <Label>FC Promedio (bpm) <HelpTooltip text="Frecuencia cardiaca promedio. Rango tipico: 130-175 bpm dependiendo de la intensidad." /></Label>
             <Input
               type="number"
               {...form.register("avgHeartRate", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -201,7 +202,7 @@ export default function RunningForm({ workout }: RunningFormProps) {
         </div>
 
         <div>
-          <Label>Calorias (kcal)</Label>
+          <Label>Calorias (kcal) <HelpTooltip text="Estimacion de calorias quemadas. Rango tipico: 300-800 kcal dependiendo de distancia e intensidad." /></Label>
           <Input
             type="number"
             {...form.register("caloriesBurned", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
@@ -213,7 +214,7 @@ export default function RunningForm({ workout }: RunningFormProps) {
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <Label>Notas</Label>
+        <Label>Notas <HelpTooltip text="Observaciones sobre la carrera: terreno, clima, como te sentiste, lesiones." /></Label>
         <Textarea
           {...form.register("notes")}
           rows={2}
