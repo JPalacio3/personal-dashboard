@@ -8,6 +8,7 @@ import {
   CreditCardIcon,
   ChartBarIcon,
   LinkIcon,
+  CalculatorIcon,
 } from "@heroicons/react/24/outline"
 
 interface FinanceModeTabsProps {
@@ -22,6 +23,7 @@ const tabs = [
   { href: "/dashboard/finance/cards", label: "Tarjetas", countKey: "cardCount" as const, icon: CreditCardIcon },
   { href: "/dashboard/finance/progress", label: "Progreso", icon: ChartBarIcon },
   { href: "/dashboard/finance/onchain", label: "On-Chain", countKey: "walletCount" as const, icon: LinkIcon },
+  { href: "/dashboard/finance/fiscal", label: "Fiscal", icon: CalculatorIcon },
 ]
 
 export default function FinanceModeTabs({ accountCount, cardCount, walletCount }: FinanceModeTabsProps) {

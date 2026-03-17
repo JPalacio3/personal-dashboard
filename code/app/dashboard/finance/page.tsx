@@ -14,6 +14,7 @@ export default async function FinancePage() {
       include: {
         typeItem: true,
         categoryItem: true,
+        fiscalIncome: { select: { id: true } },
       },
       orderBy: { date: "desc" },
     }),

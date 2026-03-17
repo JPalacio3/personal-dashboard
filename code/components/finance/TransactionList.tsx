@@ -14,6 +14,7 @@ interface Transaction {
   categoryId?: string | null
   typeItem?: { id: string; name: string } | null
   categoryItem?: { id: string; name: string } | null
+  fiscalIncome?: { id: string } | null
   amount: number
   description?: string | null
   date: Date
@@ -132,6 +133,11 @@ export default function TransactionList({ transactions }: TransactionListProps) 
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                       {getCategoryName(transaction)}
                     </h3>
+                    {income && !transaction.fiscalIncome && (
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                        Sin registro fiscal
+                      </span>
+                    )}
                     <span className={`text-lg font-bold ${
                       income ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
                     }`}>

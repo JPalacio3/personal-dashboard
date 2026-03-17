@@ -46,6 +46,10 @@ model User {
   financialAccounts FinancialAccount[]
   creditCards       CreditCard[]
   onchainWallets    OnchainWallet[]
+  fiscalProfile     FiscalProfile?
+  fiscalIncomes     FiscalIncome[]
+  fiscalDeductions  FiscalDeduction[]
+  fiscalCalculations FiscalIsrCalculation[]
 
   @@map("users")
 }
@@ -386,6 +390,7 @@ model Transaction {
   fromAccount     FinancialAccount?  @relation("TransactionFromAccount", fields: [fromAccountId], references: [id], onDelete: SetNull)
   creditCard      CreditCard?        @relation("TransactionCreditCard", fields: [creditCardId], references: [id], onDelete: SetNull)
   audits          TransactionAudit[]
+  fiscalIncome    FiscalIncome?
 
   @@index([userId, date])
   @@index([userId, category])
@@ -787,6 +792,9 @@ model CatalogItem {
   eventsAsCategory                Event[]        @relation("EventCategory")
   remindersAsCategory             Reminder[]     @relation("ReminderCategory")
 
+  // Fiscal Module Relations
+  fiscalDeductionsAsCategory      FiscalDeduction[] @relation("FiscalDeductionCategory")
+
   // Indexes
   @@unique([catalogType, slug, userId]) // Prevent duplicate slugs per catalog type per user
   @@index([catalogType, isSystem, userId]) // Fast lookup for RLS
@@ -1001,4 +1009,120 @@ model OnchainFiscalEvent {
 
   @@index([fiscalPeriod])
   @@map("onchain_fiscal_events")
+}
+
+// ============================================
+// FISCAL MODULE (ISR / Cédula de Ingresos)
+// ============================================
+
+enum TaxRegime {
+  R605_SUELDOS
+  R612_EMPRESARIAL
+  R607_ENAJENACION
+  R606_ARRENDAMIENTO
+  R614_INTERESES
+  R611_DIVIDENDOS
+}
+
+enum FiscalIncomeSource {
+  TRANSACTION
+  MANUAL
+  ONCHAIN
+}
+
+enum ArrendamientoDeductionMode {
+  BLIND_35
+  REAL_EXPENSES
+}
+
+model FiscalProfile {
+  id              String                      @id @default(cuid())
+  userId          String                      @unique
+  regimes         TaxRegime[]
+  rfc             String?
+  fiscalYear      Int                         @default(2026)
+  arrendamientoMode ArrendamientoDeductionMode?
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("fiscal_profiles")
+}
+
+model FiscalIncome {
+  id              String              @id @default(cuid())
+  userId          String
+  regime          TaxRegime
+  source          FiscalIncomeSource  @default(MANUAL)
+  transactionId   String?             @unique
+  description     String
+  grossAmount     Float
+  isrWithheld     Float               @default(0)
+  netAmount       Float
+  payerName       String?
+  payerRfc        String?
+  period          DateTime            // YYYY-MM-01
+  date            DateTime            @default(now())
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, regime, period])
+  @@index([userId, period])
+  @@map("fiscal_incomes")
+}
+
+model FiscalDeduction {
+  id              String    @id @default(cuid())
+  userId          String
+  categoryId      String
+  regime          TaxRegime?  // null = deducción personal (aplica a todos)
+  description     String
+  amount          Float
+  receiptNumber   String?
+  payeeName       String?
+  payeeRfc        String?
+  period          DateTime  // YYYY-MM-01
+  date            DateTime  @default(now())
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category CatalogItem @relation("FiscalDeductionCategory", fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([userId, period])
+  @@index([userId, categoryId])
+  @@index([categoryId])
+  @@map("fiscal_deductions")
+}
+
+model FiscalIsrCalculation {
+  id              String   @id @default(cuid())
+  userId          String
+  period          DateTime // YYYY-MM-01 or YYYY-01-01 for annual
+  isAnnual        Boolean  @default(false)
+  totalIncome     Float
+  totalDeductions Float
+  taxableBase     Float
+  lowerLimit      Float
+  surplus         Float
+  surplusRate     Float
+  surplusTax      Float
+  fixedFee        Float
+  grossIsr        Float
+  totalWithheld   Float
+  previousPayments Float   @default(0)
+  isrPayable      Float
+  isrInFavor      Float    @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, period, isAnnual])
+  @@index([userId, period])
+  @@map("fiscal_isr_calculations")
 }

@@ -11,6 +11,7 @@
 import { PrismaClient } from '@prisma/client'
 import { seedFinanceCatalogItems } from './catalog-items'
 import { seedGymCatalogItems } from './catalog-items-gym'
+import { seedFiscalCatalogItems } from './catalog-items-fiscal'
 
 const prisma = new PrismaClient()
 
@@ -141,6 +142,11 @@ async function main() {
     // 5. Seed Public Templates
     console.log('📦 Phase 5: Public Templates')
     await seedPublicTemplates()
+    console.log('')
+
+    // 6. Seed Fiscal Deduction Categories
+    console.log('📦 Phase 6: Fiscal Catalog')
+    await seedFiscalCatalogItems()
     console.log('')
 
     // Summary

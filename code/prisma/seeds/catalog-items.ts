@@ -294,23 +294,25 @@ export async function seedFinanceCatalogItems() {
   console.log("🌱 Seeding Finance Module Catalog Items...")
 
   try {
-    // Check if catalog items already exist
+    // Only clear finance-specific catalog types (not gym, nutrition, family, fiscal)
+    const financeCatalogTypes = ['transaction_category', 'investment_type']
+
     const existingCount = await prisma.catalogItem.count({
-      where: { isSystem: true }
+      where: { isSystem: true, catalogType: { in: financeCatalogTypes } }
     })
 
     if (existingCount > 0) {
-      console.log(`⚠️  Found ${existingCount} existing system catalog items`)
-      console.log("   Clearing existing system catalog items...")
+      console.log(`⚠️  Found ${existingCount} existing finance catalog items`)
+      console.log("   Clearing existing finance catalog items...")
 
       // Delete children first (level 3, then 2, then 1, then 0)
       for (let level = 3; level >= 0; level--) {
         await prisma.catalogItem.deleteMany({
-          where: { isSystem: true, level }
+          where: { isSystem: true, level, catalogType: { in: financeCatalogTypes } }
         })
       }
 
-      console.log("   ✓ Cleared existing system catalog items")
+      console.log("   ✓ Cleared existing finance catalog items")
     }
 
     console.log("\n📦 Seeding Transaction Categories...")
