@@ -11,7 +11,7 @@ Multi-user personal management system: gym training, finances, nutrition, and fa
 - **AI:** n8n + Flowise + Qdrant + Redis
 - **Deployment:** Docker Compose con profiles (dev: DB+Redis, prod: stack completo en port 3003)
 
-**Estado actual:** App construida y funcional. Módulos activos: Gym, Finance (+ On-Chain Fiscal Tracker), Nutrition, Family CRM.
+**Estado actual:** App construida y funcional. Módulos activos: Gym, Finance (+ On-Chain Fiscal Tracker + Módulo Fiscal SAT), Nutrition, Family CRM.
 
 ---
 
@@ -22,7 +22,8 @@ Multi-user personal management system: gym training, finances, nutrition, and fa
 | `frontend` | `'use client'`, `page.tsx`, `layout.tsx`, `Server Component`, `Client Component`, `shadcn`, `form`, `Tailwind`, `component`, `middleware`, `useForm` |
 | `backend` | `prisma`, `migration`, `Server Action`, `API route`, `NextAuth`, `requireAuth`, `DATABASE_URL`, `schema.prisma`, `userId`, `audit log`, `n8n`, `Flowise`, `Qdrant`, `Redis`, `backup` |
 | `git-workflow` | `commit`, `branch`, `PR`, `push`, `merge`, `git`, `github`, `tag`, `release` |
-| `onchain-fiscal` | `onchain`, `wallet`, `arbitrum`, `covalent`, `hyperliquid`, `fiscal`, `SAT`, `costo promedio`, `swap`, `uniswap`, `DeFi`, `blockchain` |
+| `onchain-fiscal` | `onchain`, `wallet`, `arbitrum`, `covalent`, `hyperliquid`, `costo promedio`, `swap`, `uniswap`, `DeFi`, `blockchain` |
+| `fiscal-sat` | `fiscal`, `SAT`, `ISR`, `regimen`, `deduccion`, `ingreso fiscal`, `Anexo 8`, `cedula`, `retencion`, `base gravable`, `cuota fija`, `isr-engine`, `isr-tables`, `FiscalProfile`, `FiscalIncome`, `FiscalDeduction` |
 
 ---
 
@@ -52,17 +53,18 @@ personal-dashboard/
 │   ├── components/
 │   │   ├── ui/                  # shadcn/ui components (editables)
 │   │   ├── layout/              # DashboardShell, Sidebar, MobileBottomNav
-│   │   ├── gym/ finance/ finance/onchain/ nutrition/ family/
+│   │   ├── gym/ finance/ finance/onchain/ finance/fiscal/ nutrition/ family/
 │   ├── lib/
 │   │   ├── db/prisma.ts         # Prisma singleton (siempre importar de aquí)
 │   │   ├── auth/                # requireAuth(), verifyOwnership()
 │   │   ├── audit/logger.ts      # logAudit()
-│   │   ├── finance/onchain/      # Covalent client, Hyperliquid client, parser, sync, fiscal engine
-│   │   └── validations/         # Zod schemas
+│   │   ├── finance/onchain/     # Covalent client, Hyperliquid client, parser, sync, fiscal engine
+│   │   ├── finance/fiscal/      # ISR engine (isr-tables.ts, isr-engine.ts) — tablas Anexo 8 SAT 2026
+│   │   └── validations/         # Zod schemas (incluye fiscal.ts)
 │   └── prisma/
-│       ├── schema.prisma        # 35 tablas
-│       ├── migrations/          # 14 migrations aplicadas
-│       └── seeds/               # Catalog items
+│       ├── schema.prisma        # 39 tablas
+│       ├── migrations/          # 15 migrations aplicadas
+│       └── seeds/               # Catalog items (incluye catalog-items-fiscal.ts)
 ├── docs/                        # Reportes y documentación
 └── backups/                     # DB backups
 ```
@@ -97,8 +99,10 @@ npx prisma migrate dev --name nombre  # Nueva migration (dev)
 npx prisma migrate deploy             # Aplicar migrations (prod)
 npx prisma migrate status             # Ver estado
 npx prisma generate                   # Regenerar Prisma Client
-npm run prisma:seed                   # Seeds
+npm run prisma:seed                   # Seeds (ejecutar desde host, NO desde container Docker)
 ```
+
+**Nota producción:** El contenedor Docker se llama `nextjs-dashboard`. No tiene `ts-node` instalado, por lo que los seeds deben ejecutarse desde el host (mismo DB vía localhost:5434).
 
 ---
 
@@ -115,6 +119,8 @@ npm run prisma:seed                   # Seeds
 - ❌ NUNCA múltiples instancias de PrismaClient — usar `lib/db/prisma.ts`
 - ❌ NUNCA queries sin `userId` del session — aislamiento de usuarios obligatorio
 - ❌ NUNCA operaciones multi-step sin `prisma.$transaction()`
+- ❌ NUNCA usar `deleteMany` con `isSystem: true` sin filtrar por `catalogType` — causa FK violations con ejercicios de gym
+- ❌ NUNCA usar `upsert` con unique constraints que incluyen `userId: null` — Prisma no lo soporta, usar `findFirst` + `create`/`update`
 - ✅ SIEMPRE `npx prisma generate` después de cambios de schema
 - ✅ SIEMPRE backup antes de migrations en producción
 
@@ -178,7 +184,8 @@ NEXTAUTH_URL="https://dashboard.malacaran8n.uk"
 
 ---
 
-**Last Updated:** 2026-03-09
-**Skills:** 4 consolidadas (frontend, backend, git-workflow, onchain-fiscal)
-**DB:** 35 tablas, 14 migrations, Prisma 5.22.0 + PostgreSQL 15
+**Last Updated:** 2026-03-17
+**Skills:** 5 consolidadas (frontend, backend, git-workflow, onchain-fiscal, fiscal-sat)
+**DB:** 39 tablas, 15 migrations, Prisma 5.22.0 + PostgreSQL 15
+**Docker container:** `nextjs-dashboard` (NO `dashboard-app`)
 **shadcn/ui:** instalado — Button, Input, Label, Select, Dialog, Card, Badge, Tabs, Sheet en `components/ui/`
