@@ -71,7 +71,7 @@ export default function GymVolumeChart() {
   // Format dates for display
   const chartData = data.map(item => ({
     ...item,
-    date: new Date(item.date).toLocaleDateString('es-MX', { month: 'short', day: 'numeric' })
+    date: new Date(item.date).toLocaleDateString('es-MX', { timeZone: 'UTC', month: 'short', day: 'numeric' })
   }))
 
   // Calculate stats

@@ -47,6 +47,7 @@ export default function SyncButton({ walletId, lastSyncAt }: SyncButtonProps) {
       {lastSyncAt && !result && (
         <span className="text-xs text-gray-400 dark:text-gray-500">
           {new Date(lastSyncAt).toLocaleDateString("es-MX", {
+            timeZone: "UTC",
             month: "short",
             day: "numeric",
             hour: "2-digit",

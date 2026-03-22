@@ -91,15 +91,15 @@ export default function TransactionList({ transactions }: TransactionListProps) 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-3 gap-4">
-        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-lg p-4">
+        <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-lg p-4 min-w-0">
           <p className="text-sm text-green-600 dark:text-green-400">Ingresos Totales</p>
-          <p className="text-2xl font-bold text-green-700 dark:text-green-300">${totalIncome.toFixed(2)}</p>
+          <p className="text-base sm:text-2xl font-bold text-green-700 dark:text-green-300 truncate">${totalIncome.toFixed(2)}</p>
         </div>
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg p-4">
+        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg p-4 min-w-0">
           <p className="text-sm text-red-600 dark:text-red-400">Gastos Totales</p>
-          <p className="text-2xl font-bold text-red-700 dark:text-red-300">${totalExpense.toFixed(2)}</p>
+          <p className="text-base sm:text-2xl font-bold text-red-700 dark:text-red-300 truncate">${totalExpense.toFixed(2)}</p>
         </div>
-        <div className={`border rounded-lg p-4 ${
+        <div className={`border rounded-lg p-4 min-w-0 ${
           balance >= 0
             ? "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700"
             : "bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-700"
@@ -109,7 +109,7 @@ export default function TransactionList({ transactions }: TransactionListProps) 
               ? "text-blue-600 dark:text-blue-400"
               : "text-orange-600 dark:text-orange-400"
           }`}>Balance</p>
-          <p className={`text-2xl font-bold ${
+          <p className={`text-base sm:text-2xl font-bold truncate ${
             balance >= 0
               ? "text-blue-700 dark:text-blue-300"
               : "text-orange-700 dark:text-orange-300"
@@ -146,6 +146,7 @@ export default function TransactionList({ transactions }: TransactionListProps) 
                   </div>
                   <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
                     {new Date(transaction.date).toLocaleDateString("es-MX", {
+                      timeZone: "UTC",
                       year: "numeric",
                       month: "long",
                       day: "numeric",

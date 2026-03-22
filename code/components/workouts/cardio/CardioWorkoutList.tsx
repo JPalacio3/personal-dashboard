@@ -141,6 +141,7 @@ export default function CardioWorkoutList({ workouts, mode }: CardioWorkoutListP
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{workout.name}</h3>
               <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
                 {new Date(workout.date).toLocaleDateString("es-MX", {
+                  timeZone: "UTC",
                   weekday: "long",
                   year: "numeric",
                   month: "long",
