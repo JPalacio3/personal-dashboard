@@ -218,6 +218,7 @@ export default function OnchainTransactionTable({ transactions, wallets }: Oncha
               >
                 <td className="py-2 px-3 text-gray-900 dark:text-white whitespace-nowrap">
                   {new Date(tx.timestamp).toLocaleDateString("es-MX", {
+                    timeZone: "UTC",
                     month: "short",
                     day: "numeric",
                     year: "2-digit",

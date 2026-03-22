@@ -85,6 +85,7 @@ export default function FamilyMemberList({ members }: FamilyMemberListProps) {
               <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
                 <CakeIcon className="h-4 w-4 mr-2 text-gray-400" />
                 {new Date(member.birthday).toLocaleDateString("en-US", {
+                  timeZone: "UTC",
                   year: "numeric",
                   month: "long",
                   day: "numeric",

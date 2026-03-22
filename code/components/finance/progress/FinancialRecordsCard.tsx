@@ -17,11 +17,12 @@ interface FinancialRecordsCardProps {
 function formatMonth(monthStr: string): string {
   const [year, month] = monthStr.split("-")
   const date = new Date(parseInt(year), parseInt(month) - 1)
-  return date.toLocaleDateString("es-MX", { month: "long", year: "numeric" })
+  return date.toLocaleDateString("es-MX", { timeZone: "UTC", month: "long", year: "numeric" })
 }
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("es-MX", {
+    timeZone: "UTC",
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -61,7 +62,7 @@ export default function FinancialRecordsCard({ records }: FinancialRecordsCardPr
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Mayor Ingreso Mensual
             </p>
-            <p className="text-xl font-bold text-green-700 dark:text-green-300">
+            <p className="text-base sm:text-xl font-bold text-green-700 truncate dark:text-green-300">
               ${records.bestIncomeMonth.value.toLocaleString()}
             </p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
@@ -75,7 +76,7 @@ export default function FinancialRecordsCard({ records }: FinancialRecordsCardPr
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Menor Gasto Mensual
             </p>
-            <p className="text-xl font-bold text-blue-700 dark:text-blue-300">
+            <p className="text-base sm:text-xl font-bold text-blue-700 truncate dark:text-blue-300">
               ${records.lowestExpenseMonth.value.toLocaleString()}
             </p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
@@ -89,7 +90,7 @@ export default function FinancialRecordsCard({ records }: FinancialRecordsCardPr
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Mejor Balance Mensual
             </p>
-            <p className="text-xl font-bold text-emerald-700 dark:text-emerald-300">
+            <p className="text-base sm:text-xl font-bold text-emerald-700 truncate dark:text-emerald-300">
               ${records.bestBalanceMonth.value.toLocaleString()}
             </p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
@@ -103,7 +104,7 @@ export default function FinancialRecordsCard({ records }: FinancialRecordsCardPr
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Mayor Ingreso Individual
             </p>
-            <p className="text-xl font-bold text-green-700 dark:text-green-300">
+            <p className="text-base sm:text-xl font-bold text-green-700 truncate dark:text-green-300">
               ${records.largestIncome.value.toLocaleString()}
             </p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
@@ -122,7 +123,7 @@ export default function FinancialRecordsCard({ records }: FinancialRecordsCardPr
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Mayor Gasto Individual
             </p>
-            <p className="text-xl font-bold text-red-700 dark:text-red-300">
+            <p className="text-base sm:text-xl font-bold text-red-700 truncate dark:text-red-300">
               ${records.largestExpense.value.toLocaleString()}
             </p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">

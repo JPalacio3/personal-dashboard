@@ -60,6 +60,7 @@ export default function FiscalReportTable({ events }: FiscalReportTableProps) {
             >
               <td className="py-2 px-3 text-gray-900 dark:text-white whitespace-nowrap">
                 {new Date(event.transaction.timestamp).toLocaleDateString("es-MX", {
+                  timeZone: "UTC",
                   month: "short",
                   day: "numeric",
                 })}

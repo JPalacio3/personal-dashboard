@@ -46,11 +46,16 @@ export default function FiscalIncomeTable({ incomes, activeRegimes, onEdit }: Fi
   const [filterMonth, setFilterMonth] = useState<string>("all")
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  const months = Array.from(new Set(incomes.map((i) => new Date(i.period).toISOString().slice(0, 7)))).sort()
+  const formatPeriodKey = (period: Date) => {
+    const d = new Date(period)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+  }
+
+  const months = Array.from(new Set(incomes.map((i) => formatPeriodKey(i.period)))).sort()
 
   const filtered = incomes.filter((i) => {
     if (filterRegime !== "all" && i.regime !== filterRegime) return false
-    if (filterMonth !== "all" && new Date(i.period).toISOString().slice(0, 7) !== filterMonth) return false
+    if (filterMonth !== "all" && formatPeriodKey(i.period) !== filterMonth) return false
     return true
   })
 
@@ -121,7 +126,7 @@ export default function FiscalIncomeTable({ incomes, activeRegimes, onEdit }: Fi
                 return (
                   <tr key={income.id} className="border-b border-gray-50 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30">
                     <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">
-                      {new Date(income.period).toLocaleDateString("es-MX", { year: "numeric", month: "short" })}
+                      {new Date(income.period).toLocaleDateString("es-MX", { timeZone: "UTC", year: "numeric", month: "short" })}
                     </td>
                     <td className="px-4 py-2.5 text-gray-900 dark:text-white">
                       <div>{income.description}</div>

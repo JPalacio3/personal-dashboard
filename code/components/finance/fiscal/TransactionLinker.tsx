@@ -88,7 +88,7 @@ export default function TransactionLinker({ transactions, activeRegimes, onClose
               <option value="">Seleccionar...</option>
               {transactions.map((tx) => (
                 <option key={tx.id} value={tx.id}>
-                  {new Date(tx.date).toLocaleDateString("es-MX")} — {tx.description || "Sin descripción"} — {formatMXN(tx.amount)}
+                  {new Date(tx.date).toLocaleDateString("es-MX", { timeZone: "UTC" })} — {tx.description || "Sin descripción"} — {formatMXN(tx.amount)}
                 </option>
               ))}
             </select>

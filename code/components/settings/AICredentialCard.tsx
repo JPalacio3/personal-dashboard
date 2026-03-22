@@ -21,6 +21,7 @@ export default function AICredentialCard({
 
     const date = new Date(dateString)
     return date.toLocaleDateString('es-ES', {
+      timeZone: 'UTC',
       year: 'numeric',
       month: 'short',
       day: 'numeric',
