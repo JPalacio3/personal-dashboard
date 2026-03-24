@@ -103,9 +103,9 @@ function getTimeFilterCutoff(filter: TimeFilter): Date | null {
 
 function sourceLabel(ds: string): string {
   switch (ds) {
-    case "HYPERLIQUID": return "Hyperliquid"
-    case "ARBISCAN": return "Arbiscan"
-    case "COVALENT": return "Covalent"
+    case "HYPERLIQUID": return "Hyperliquid (Perps)"
+    case "ARBISCAN": return "Arbitrum On-Chain"
+    case "COVALENT": return "Arbitrum On-Chain"
     default: return ds
   }
 }
@@ -113,8 +113,8 @@ function sourceLabel(ds: string): string {
 function sourceTag(ds: string): string {
   switch (ds) {
     case "HYPERLIQUID": return "HL"
-    case "ARBISCAN": return "ARB"
-    case "COVALENT": return "CVT"
+    case "ARBISCAN": return "L2"
+    case "COVALENT": return "L2"
     default: return ds
   }
 }

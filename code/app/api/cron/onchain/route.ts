@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db/prisma"
 import { syncAllActiveWallets } from "@/lib/finance/onchain/sync"
 import { processBatchFiscalEvents } from "@/lib/finance/onchain/fiscal-engine"
+import { enrichExistingTransactions } from "@/lib/finance/onchain/price-enricher"
 
 /**
  * POST /api/cron/onchain
@@ -34,6 +35,7 @@ export async function POST(request: NextRequest) {
       userId: string
       walletsSynced: number
       totalNewTx: number
+      pricesEnriched: number
       fiscalProcessed: number
     }> = []
 
@@ -47,7 +49,12 @@ export async function POST(request: NextRequest) {
       })
 
       let totalFiscal = 0
+      let totalEnriched = 0
       for (const wallet of wallets) {
+        // Enrich any transactions still missing prices
+        const enrichResult = await enrichExistingTransactions(wallet.id)
+        totalEnriched += enrichResult.enriched
+
         const fiscal = await processBatchFiscalEvents(wallet.id)
         totalFiscal += fiscal.processed
       }
@@ -56,6 +63,7 @@ export async function POST(request: NextRequest) {
         userId: userId.substring(0, 8) + "...",
         walletsSynced: syncResults.length,
         totalNewTx: syncResults.reduce((s, r) => s + r.newTransactions, 0),
+        pricesEnriched: totalEnriched,
         fiscalProcessed: totalFiscal,
       })
     }

@@ -330,6 +330,57 @@ export async function reclassifyTransaction(
   }
 }
 
+export async function enrichAndRecalculateWallet(walletId: string) {
+  try {
+    const user = await requireAuth()
+
+    const wallet = await prisma.onchainWallet.findFirst({
+      where: { id: walletId, userId: user.id },
+    })
+
+    if (!wallet) {
+      return { success: false, error: "Wallet no encontrada" }
+    }
+
+    // 1. Enrich existing transactions with historical prices
+    const { enrichExistingTransactions } = await import(
+      "@/lib/finance/onchain/price-enricher"
+    )
+    const enrichResult = await enrichExistingTransactions(walletId)
+
+    // 2. Recalculate fiscal events and inventory from scratch
+    const { recalculateFiscalEvents } = await import(
+      "@/lib/finance/onchain/fiscal-engine"
+    )
+    const fiscalResult = await recalculateFiscalEvents(walletId)
+
+    await createAuditLog({
+      userId: user.id,
+      action: "TRANSACTION_UPDATED",
+      metadata: {
+        entity: "onchain_enrich_recalculate",
+        walletId,
+        enriched: enrichResult.enriched,
+        enrichFailed: enrichResult.failed,
+        fiscalProcessed: fiscalResult.processed,
+        fiscalErrors: fiscalResult.errors,
+      },
+    })
+
+    revalidatePath("/dashboard/finance/onchain")
+    return {
+      success: true,
+      enriched: enrichResult.enriched,
+      enrichFailed: enrichResult.failed,
+      fiscalProcessed: fiscalResult.processed,
+      fiscalErrors: fiscalResult.errors,
+    }
+  } catch (error: unknown) {
+    console.error("Enrich and recalculate error:", error)
+    return { success: false, error: error instanceof Error ? error.message : "Error al enriquecer y recalcular" }
+  }
+}
+
 export async function recalculateWalletFiscalEvents(walletId: string) {
   try {
     const user = await requireAuth()
