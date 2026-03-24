@@ -76,6 +76,14 @@ export async function createFiscalIncome(formData: FormData) {
   try {
     const user = await requireAuth()
 
+    // Transform period "YYYY-MM" → "YYYY-MM-15" to avoid timezone offset
+    const periodRaw = formData.get("period") as string
+    const periodValue = periodRaw && !periodRaw.includes("-", 5) ? periodRaw + "-15" : periodRaw
+
+    // Transform date to avoid timezone offset
+    const dateRaw = formData.get("date") as string | null
+    const dateValue = dateRaw ? dateRaw + "T12:00:00" : undefined
+
     const rawData = {
       regime: formData.get("regime") as string,
       source: formData.get("source") || "MANUAL",
@@ -85,8 +93,8 @@ export async function createFiscalIncome(formData: FormData) {
       isrWithheld: formData.get("isrWithheld") || 0,
       payerName: (formData.get("payerName") as string)?.trim() || "",
       payerRfc: (formData.get("payerRfc") as string)?.trim().toUpperCase() || "",
-      period: formData.get("period"),
-      date: formData.get("date") || undefined,
+      period: periodValue,
+      date: dateValue,
     }
 
     const validated = FiscalIncomeSchema.parse(rawData)
@@ -141,6 +149,14 @@ export async function updateFiscalIncome(id: string, formData: FormData) {
     })
     if (!existing) return { success: false, error: "Ingreso no encontrado" }
 
+    // Transform period "YYYY-MM" → "YYYY-MM-15" to avoid timezone offset
+    const periodRaw = formData.get("period") as string
+    const periodValue = periodRaw && !periodRaw.includes("-", 5) ? periodRaw + "-15" : periodRaw
+
+    // Transform date to avoid timezone offset
+    const dateRaw = formData.get("date") as string | null
+    const dateValue = dateRaw ? dateRaw + "T12:00:00" : undefined
+
     const rawData = {
       regime: formData.get("regime") as string,
       source: formData.get("source") || "MANUAL",
@@ -150,8 +166,8 @@ export async function updateFiscalIncome(id: string, formData: FormData) {
       isrWithheld: formData.get("isrWithheld") || 0,
       payerName: (formData.get("payerName") as string)?.trim() || "",
       payerRfc: (formData.get("payerRfc") as string)?.trim().toUpperCase() || "",
-      period: formData.get("period"),
-      date: formData.get("date") || undefined,
+      period: periodValue,
+      date: dateValue,
     }
 
     const validated = FiscalIncomeSchema.parse(rawData)
@@ -221,6 +237,13 @@ export async function createFiscalDeduction(formData: FormData) {
   try {
     const user = await requireAuth()
 
+    // Transform period "YYYY-MM" → "YYYY-MM-15" to avoid timezone offset
+    const dedPeriodRaw = formData.get("period") as string
+    const dedPeriodValue = dedPeriodRaw && !dedPeriodRaw.includes("-", 5) ? dedPeriodRaw + "-15" : dedPeriodRaw
+
+    const dedDateRaw = formData.get("date") as string | null
+    const dedDateValue = dedDateRaw ? dedDateRaw + "T12:00:00" : undefined
+
     const rawData = {
       categoryId: formData.get("categoryId") as string,
       regime: (formData.get("regime") as string) || null,
@@ -229,8 +252,8 @@ export async function createFiscalDeduction(formData: FormData) {
       receiptNumber: (formData.get("receiptNumber") as string)?.trim() || "",
       payeeName: (formData.get("payeeName") as string)?.trim() || "",
       payeeRfc: (formData.get("payeeRfc") as string)?.trim().toUpperCase() || "",
-      period: formData.get("period"),
-      date: formData.get("date") || undefined,
+      period: dedPeriodValue,
+      date: dedDateValue,
     }
 
     const validated = FiscalDeductionSchema.parse(rawData)
@@ -279,6 +302,13 @@ export async function updateFiscalDeduction(id: string, formData: FormData) {
     })
     if (!existing) return { success: false, error: "Deducción no encontrada" }
 
+    // Transform period "YYYY-MM" → "YYYY-MM-15" to avoid timezone offset
+    const updDedPeriodRaw = formData.get("period") as string
+    const updDedPeriodValue = updDedPeriodRaw && !updDedPeriodRaw.includes("-", 5) ? updDedPeriodRaw + "-15" : updDedPeriodRaw
+
+    const updDedDateRaw = formData.get("date") as string | null
+    const updDedDateValue = updDedDateRaw ? updDedDateRaw + "T12:00:00" : undefined
+
     const rawData = {
       categoryId: formData.get("categoryId") as string,
       regime: (formData.get("regime") as string) || null,
@@ -287,8 +317,8 @@ export async function updateFiscalDeduction(id: string, formData: FormData) {
       receiptNumber: (formData.get("receiptNumber") as string)?.trim() || "",
       payeeName: (formData.get("payeeName") as string)?.trim() || "",
       payeeRfc: (formData.get("payeeRfc") as string)?.trim().toUpperCase() || "",
-      period: formData.get("period"),
-      date: formData.get("date") || undefined,
+      period: updDedPeriodValue,
+      date: updDedDateValue,
     }
 
     const validated = FiscalDeductionSchema.parse(rawData)
@@ -559,7 +589,7 @@ export async function linkTransactionToIncome(transactionId: string, regime: str
     if (existing) return { success: false, error: "Esta transacción ya está vinculada a un ingreso fiscal" }
 
     const period = formData.get("period") as string
-    const periodDate = new Date(period + "-01")
+    const periodDate = new Date(period + "-15")
 
     const income = await prisma.fiscalIncome.create({
       data: {

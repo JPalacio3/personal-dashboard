@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { CatalogType } from '@/lib/catalog/types'
 import { useComboboxSearch } from './hooks/useComboboxSearch'
 import { ComboboxCreateDialog } from './ComboboxCreateDialog'
@@ -47,6 +47,11 @@ export default function SmartCombobox({
   const [showCreateDialog, setShowCreateDialog] = useState(false)
   const [selectedItem, setSelectedItem] = useState<{ id: string; name: string } | null>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+
+  const isTouchDevice = useCallback(() => {
+    return typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
+  }, [])
 
   const { query, setQuery, results, loading, clearCache } = useComboboxSearch(catalogType, {
     debounceMs,
@@ -123,8 +128,9 @@ export default function SmartCombobox({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={`Buscar ${catalogType.replace('_', ' ')}...`}
+                  ref={searchInputRef}
                   className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  autoFocus
+                  autoFocus={!isTouchDevice()}
                 />
               </div>
             )}

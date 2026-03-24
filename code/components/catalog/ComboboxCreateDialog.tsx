@@ -1,13 +1,17 @@
 "use client"
 
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import { CatalogType } from '@/lib/catalog/types'
-import { XMarkIcon } from '@heroicons/react/24/outline'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 interface ComboboxCreateDialogProps {
   catalogType: CatalogType
@@ -61,15 +65,12 @@ export function ComboboxCreateDialog({
     }
   }
 
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-semibold">Crear Nuevo Item</h3>
-          <Button type="button" variant="ghost" size="icon" onClick={onCancel}>
-            <XMarkIcon className="h-5 w-5" />
-          </Button>
-        </div>
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onCancel() }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Crear Nuevo Item</DialogTitle>
+        </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -111,8 +112,7 @@ export function ComboboxCreateDialog({
             </Button>
           </div>
         </form>
-      </div>
-    </div>,
-    document.body
+      </DialogContent>
+    </Dialog>
   )
 }

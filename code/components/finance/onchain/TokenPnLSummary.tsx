@@ -4,6 +4,7 @@ interface TokenPnL {
   costBasisMXN: number
   proceedsMXN: number
   gainLossMXN: number
+  closedPnlUSD: number
   eventCount: number
 }
 
@@ -22,6 +23,7 @@ export default function TokenPnLSummary({ tokenPnL, holdings }: TokenPnLSummaryP
   const sorted = [...tokenPnL].sort(
     (a, b) => Math.abs(b.gainLossMXN) - Math.abs(a.gainLossMXN)
   )
+  const hasHLData = sorted.some((r) => r.closedPnlUSD !== 0)
 
   return (
     <div className="space-y-6">
@@ -41,6 +43,7 @@ export default function TokenPnLSummary({ tokenPnL, holdings }: TokenPnLSummaryP
                 <th className="py-2 px-3 font-medium text-gray-500 dark:text-gray-400">P. Prom. Compra</th>
                 <th className="py-2 px-3 font-medium text-gray-500 dark:text-gray-400">P. Prom. Venta</th>
                 <th className="py-2 px-3 font-medium text-gray-500 dark:text-gray-400">G/P (MXN)</th>
+                {hasHLData && <th className="py-2 px-3 font-medium text-gray-500 dark:text-gray-400">HL P&L (USD)</th>}
                 <th className="py-2 px-3 font-medium text-gray-500 dark:text-gray-400"># Ops</th>
               </tr>
             </thead>
@@ -81,6 +84,17 @@ export default function TokenPnLSummary({ tokenPnL, holdings }: TokenPnLSummaryP
                   }`}>
                     {row.gainLossMXN >= 0 ? "+" : ""}${row.gainLossMXN.toLocaleString("es-MX", { maximumFractionDigits: 2 })}
                   </td>
+                  {hasHLData && (
+                    <td className={`py-2 px-3 text-xs font-medium ${
+                      row.closedPnlUSD !== 0
+                        ? row.closedPnlUSD >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
+                        : "text-gray-400 dark:text-gray-500"
+                    }`}>
+                      {row.closedPnlUSD !== 0
+                        ? `${row.closedPnlUSD >= 0 ? "+" : ""}$${row.closedPnlUSD.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+                        : "-"}
+                    </td>
+                  )}
                   <td className="py-2 px-3 text-gray-500 dark:text-gray-400">
                     {row.eventCount}
                   </td>

@@ -73,7 +73,7 @@ export default function FinancialAccountList({ accounts }: FinancialAccountListP
       {/* Balance Total */}
       <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg shadow-lg p-6 text-white">
         <p className="text-blue-100 text-sm font-medium">Balance Total</p>
-        <p className="text-3xl font-bold mt-1">${totalBalance.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</p>
+        <p className="text-2xl sm:text-3xl font-bold mt-1 truncate">${totalBalance.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</p>
         <p className="text-blue-200 text-sm mt-1">{accounts.length} cuenta{accounts.length !== 1 ? "s" : ""} activa{accounts.length !== 1 ? "s" : ""}</p>
       </div>
 
@@ -92,7 +92,7 @@ export default function FinancialAccountList({ accounts }: FinancialAccountListP
                       <p className="text-xs text-gray-500 dark:text-gray-400">{config.label}</p>
                     </div>
                   </div>
-                  <p className={`text-2xl font-bold mt-2 ${config.textColor}`}>
+                  <p className={`text-xl sm:text-2xl font-bold mt-2 ${config.textColor} truncate`}>
                     ${account.balance.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
                     <span className="text-sm font-normal ml-1">{account.currency}</span>
                   </p>

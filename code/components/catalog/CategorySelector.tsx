@@ -8,6 +8,7 @@ interface CategorySelectorProps {
   value: string // Selected catalog item ID
   onChange: (itemId: string) => void
   parentId?: string | null // For cascading selects
+  rootOnly?: boolean // Only show root-level items (parentId IS NULL)
   placeholder?: string
   required?: boolean
   className?: string
@@ -27,6 +28,7 @@ export default function CategorySelector({
   value,
   onChange,
   parentId = null,
+  rootOnly = false,
   placeholder = "Select category",
   required = false,
   className = "",
@@ -51,6 +53,10 @@ export default function CategorySelector({
           params.append("parentId", parentId)
         }
 
+        if (rootOnly) {
+          params.append("rootOnly", "true")
+        }
+
         const response = await fetch(`/api/catalog?${params}`)
         const data = await response.json()
 
@@ -68,7 +74,7 @@ export default function CategorySelector({
     }
 
     fetchItems()
-  }, [catalogType, parentId])
+  }, [catalogType, parentId, rootOnly])
 
   if (loading) {
     return (

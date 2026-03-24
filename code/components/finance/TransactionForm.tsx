@@ -209,6 +209,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
               catalogType="transaction_category"
               value={typeId}
               onChange={(id) => setTypeId(id)}
+              rootOnly
               placeholder="Seleccionar tipo"
               required
             />

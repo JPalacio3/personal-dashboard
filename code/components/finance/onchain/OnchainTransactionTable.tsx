@@ -15,6 +15,7 @@ interface OnchainTx {
   tokenBoughtSymbol: string | null
   tokenBoughtAmount: number | null
   gasFeeUSD: number | null
+  closedPnl: number | null
   wallet: {
     id: string
     label: string
@@ -22,6 +23,8 @@ interface OnchainTx {
   fiscalEvent: {
     gainLossUSD: number
     gainLossMXN: number
+    costBasisUSD: number
+    proceedsUSD: number
   } | null
 }
 
@@ -84,6 +87,12 @@ export default function OnchainTransactionTable({ transactions, wallets }: Oncha
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const paginated = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+
+  const getGainLoss = (tx: OnchainTx): number | null => {
+    if (tx.fiscalEvent) return tx.fiscalEvent.gainLossUSD
+    if (tx.closedPnl != null) return tx.closedPnl
+    return null
+  }
 
   const formatAmount = (amount: number | null, symbol: string | null) => {
     if (amount === null || amount === undefined) return "-"
@@ -179,7 +188,7 @@ export default function OnchainTransactionTable({ transactions, wallets }: Oncha
               tx.tokenBoughtSymbol || "",
               tx.tokenBoughtAmount ?? "",
               tx.gasFeeUSD?.toFixed(2) ?? "",
-              tx.fiscalEvent?.gainLossUSD.toFixed(2) ?? "",
+              (() => { const gl = getGainLoss(tx); return gl != null ? gl.toFixed(2) : "" })(),
               tx.fiscalEvent?.gainLossMXN.toFixed(2) ?? "",
               tx.dataSource,
               tx.txHash,
@@ -240,15 +249,17 @@ export default function OnchainTransactionTable({ transactions, wallets }: Oncha
                   {tx.gasFeeUSD ? `$${tx.gasFeeUSD.toFixed(2)}` : "-"}
                 </td>
                 <td className={`py-2 px-3 font-medium whitespace-nowrap ${
-                  tx.fiscalEvent
-                    ? tx.fiscalEvent.gainLossUSD >= 0
-                      ? "text-green-600 dark:text-green-400"
-                      : "text-red-600 dark:text-red-400"
-                    : "text-gray-400"
+                  (() => {
+                    const gl = getGainLoss(tx)
+                    if (gl == null) return "text-gray-400"
+                    return gl >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
+                  })()
                 }`}>
-                  {tx.fiscalEvent
-                    ? `${tx.fiscalEvent.gainLossUSD >= 0 ? "+" : ""}$${tx.fiscalEvent.gainLossUSD.toFixed(2)}`
-                    : "-"}
+                  {(() => {
+                    const gl = getGainLoss(tx)
+                    if (gl == null) return "-"
+                    return `${gl >= 0 ? "+" : ""}$${gl.toFixed(2)}`
+                  })()}
                 </td>
                 <td className="py-2 px-3">
                   <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400">

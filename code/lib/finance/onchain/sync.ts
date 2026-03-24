@@ -165,6 +165,7 @@ export async function syncWallet(
           tokenBoughtAmount: normalized.tokenBoughtAmount,
           tokenBoughtPriceUSD: normalized.tokenBoughtPriceUSD,
           gasFeeUSD: normalized.gasFeeUSD,
+          closedPnl: normalized.closedPnl,
           rawData: normalized.rawData as Prisma.InputJsonValue,
         }
 
@@ -175,7 +176,9 @@ export async function syncWallet(
               txHash: normalized.txHash,
             },
           },
-          update: {},
+          update: {
+            closedPnl: normalized.closedPnl,
+          },
           create: hlData,
         })
 

@@ -110,6 +110,7 @@ export async function processBatchFiscalEvents(
               gainLossUSD,
               gainLossMXN,
               gasFeeDeduction: gasFee,
+              closedPnlUSD: tx.closedPnl,
               fiscalPeriod: getFiscalPeriod(tx.timestamp),
               exchangeRate,
             },
@@ -251,6 +252,7 @@ export async function generateFiscalSummary(
           tokenBoughtPriceUSD: true,
           timestamp: true,
           dataSource: true,
+          closedPnl: true,
         },
       },
     },
@@ -262,6 +264,7 @@ export async function generateFiscalSummary(
   const totalCostBasisUSD = events.reduce((sum, e) => sum + e.costBasisUSD, 0)
   const totalProceedsUSD = events.reduce((sum, e) => sum + e.proceedsUSD, 0)
   const totalGasFees = events.reduce((sum, e) => sum + e.gasFeeDeduction, 0)
+  const totalClosedPnlUSD = events.reduce((sum, e) => sum + (e.closedPnlUSD || 0), 0)
 
   // Group by period
   const byPeriod: Record<
@@ -291,6 +294,7 @@ export async function generateFiscalSummary(
       totalCostBasisUSD,
       totalProceedsUSD,
       totalGasFees,
+      totalClosedPnlUSD,
       byPeriod,
     },
   }

@@ -94,11 +94,11 @@ export default function CreditCardList({ cards }: CreditCardListProps) {
 
                   {/* Credit usage bar */}
                   <div className="mt-3">
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-gray-500 dark:text-gray-400">
+                    <div className="flex justify-between text-sm mb-1 min-w-0 gap-2">
+                      <span className="text-gray-500 dark:text-gray-400 truncate min-w-0">
                         Disponible: <span className="font-semibold text-gray-900 dark:text-white">${availableCredit.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</span>
                       </span>
-                      <span className="text-gray-500 dark:text-gray-400">
+                      <span className="text-gray-500 dark:text-gray-400 truncate min-w-0 text-right">
                         Limite: ${card.creditLimit.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
                       </span>
                     </div>

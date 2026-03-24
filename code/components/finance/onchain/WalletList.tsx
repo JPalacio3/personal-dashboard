@@ -59,7 +59,7 @@ export default function WalletList({ wallets }: WalletListProps) {
           key={wallet.id}
           className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4"
         >
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div className="min-w-0 flex-1">
               {editingId === wallet.id ? (
                 <div className="flex items-center gap-2 mb-2">
@@ -83,7 +83,7 @@ export default function WalletList({ wallets }: WalletListProps) {
                   </button>
                 </div>
               ) : (
-                <h3 className="font-semibold text-gray-900 dark:text-white">{wallet.label}</h3>
+                <h3 className="font-semibold text-gray-900 dark:text-white truncate">{wallet.label}</h3>
               )}
               <p className="text-xs font-mono text-gray-500 dark:text-gray-400 truncate">
                 {wallet.address}
