@@ -25,6 +25,7 @@ interface FiscalIncomeFormProps {
     payerName: string | null
     payerRfc: string | null
     period: Date
+    date?: Date | null
   } | null
   onClose: () => void
 }
@@ -53,8 +54,14 @@ export default function FiscalIncomeForm({ activeRegimes, editingIncome, onClose
   }
 
   const defaultPeriod = editingIncome
-    ? new Date(editingIncome.period).toISOString().slice(0, 7)
-    : new Date().toISOString().slice(0, 7)
+    ? (() => {
+        const d = new Date(editingIncome.period)
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+      })()
+    : (() => {
+        const d = new Date()
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+      })()
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
@@ -182,20 +189,39 @@ export default function FiscalIncomeForm({ activeRegimes, editingIncome, onClose
           </div>
         </div>
 
-        {/* Periodo */}
-        <div>
-          <label htmlFor="period" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Periodo
-            <HelpTooltip text="Mes al que corresponde este ingreso para efectos del cálculo provisional de ISR." />
-          </label>
-          <input
-            id="period"
-            name="period"
-            type="month"
-            required
-            defaultValue={defaultPeriod}
-            className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-gray-900 dark:text-white"
-          />
+        {/* Periodo + Fecha */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="period" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Periodo
+              <HelpTooltip text="Mes al que corresponde este ingreso para efectos del cálculo provisional de ISR." />
+            </label>
+            <input
+              id="period"
+              name="period"
+              type="month"
+              required
+              defaultValue={defaultPeriod}
+              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-gray-900 dark:text-white"
+            />
+          </div>
+          <div>
+            <label htmlFor="date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Fecha del ingreso
+              <HelpTooltip text="Fecha específica en que se recibió el ingreso." />
+            </label>
+            <input
+              id="date"
+              name="date"
+              type="date"
+              defaultValue={
+                editingIncome?.date
+                  ? new Date(editingIncome.date).toISOString().split("T")[0]
+                  : new Date().toISOString().split("T")[0]
+              }
+              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-gray-900 dark:text-white"
+            />
+          </div>
         </div>
 
         {/* Actions */}

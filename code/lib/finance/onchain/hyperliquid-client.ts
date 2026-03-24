@@ -106,6 +106,7 @@ export function normalizeHyperliquidTrade(fill: HyperliquidFill) {
   const price = parseFloat(fill.px)
   const usdValue = size * price
   const fee = parseFloat(fill.fee)
+  const closedPnl = parseFloat(fill.closedPnl)
 
   return {
     txHash: fill.hash || `hl-${fill.tid}`,
@@ -123,6 +124,7 @@ export function normalizeHyperliquidTrade(fill: HyperliquidFill) {
     tokenBoughtAddress: null,
     gasFeeETH: null,
     gasFeeUSD: fee,
+    closedPnl: closedPnl || null,
     rawData: fill as unknown as Record<string, unknown>,
   }
 }

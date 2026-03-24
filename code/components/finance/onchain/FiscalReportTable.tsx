@@ -9,6 +9,7 @@ interface FiscalEvent {
   gainLossMXN: number
   gasFeeDeduction: number
   exchangeRate: number
+  closedPnlUSD: number | null
   transaction: {
     tokenSoldSymbol: string | null
     tokenSoldAmount: number | null
@@ -18,6 +19,7 @@ interface FiscalEvent {
     tokenBoughtPriceUSD: number | null
     timestamp: Date
     dataSource: string
+    closedPnl: number | null
   }
 }
 
@@ -26,6 +28,8 @@ interface FiscalReportTableProps {
 }
 
 export default function FiscalReportTable({ events }: FiscalReportTableProps) {
+  const hasHLData = events.some((e) => e.transaction.dataSource === "HYPERLIQUID")
+
   if (events.length === 0) {
     return (
       <div className="text-center py-8 text-gray-500 dark:text-gray-400">
@@ -49,6 +53,7 @@ export default function FiscalReportTable({ events }: FiscalReportTableProps) {
             <th className="py-2 px-3 font-medium text-gray-500 dark:text-gray-400">P. Venta</th>
             <th className="py-2 px-3 font-medium text-gray-500 dark:text-gray-400">G/P (MXN)</th>
             <th className="py-2 px-3 font-medium text-gray-500 dark:text-gray-400">Gas</th>
+            {hasHLData && <th className="py-2 px-3 font-medium text-gray-500 dark:text-gray-400">HL P&L</th>}
             <th className="py-2 px-3 font-medium text-gray-500 dark:text-gray-400">TC</th>
           </tr>
         </thead>
@@ -95,6 +100,17 @@ export default function FiscalReportTable({ events }: FiscalReportTableProps) {
               <td className="py-2 px-3 text-gray-500 dark:text-gray-400">
                 ${event.gasFeeDeduction.toFixed(2)}
               </td>
+              {hasHLData && (
+                <td className={`py-2 px-3 text-xs ${
+                  event.closedPnlUSD != null && event.closedPnlUSD !== 0
+                    ? event.closedPnlUSD >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
+                    : "text-gray-400 dark:text-gray-500"
+                }`}>
+                  {event.closedPnlUSD != null && event.closedPnlUSD !== 0
+                    ? `${event.closedPnlUSD >= 0 ? "+" : ""}$${event.closedPnlUSD.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+                    : "-"}
+                </td>
+              )}
               <td className="py-2 px-3 text-gray-500 dark:text-gray-400 text-xs">
                 {event.exchangeRate.toFixed(2)}
               </td>

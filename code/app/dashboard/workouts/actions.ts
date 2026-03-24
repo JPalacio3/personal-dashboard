@@ -55,7 +55,7 @@ export async function createWorkout(formData: FormData) {
         userId: user.id, // ← RLS equivalent: always set userId
         name: validatedData.name,
         type: "GYM",
-        date: new Date(validatedData.date),
+        date: new Date(validatedData.date + "T12:00:00"),
         duration: validatedData.duration,
         caloriesBurned: caloriesBurned || undefined,
         notes: validatedData.notes,
@@ -217,7 +217,7 @@ export async function updateWorkout(workoutId: string, formData: FormData) {
         where: { id: workoutId },
         data: {
           name: validatedData.name,
-          date: new Date(validatedData.date),
+          date: new Date(validatedData.date + "T12:00:00"),
           duration: validatedData.duration,
           caloriesBurned: caloriesBurnedUpdate || undefined,
           notes: validatedData.notes,
@@ -299,7 +299,7 @@ export async function createCardioWorkout(formData: FormData) {
           userId: user.id,
           name: validatedData.name,
           type: validatedData.type as WorkoutType,
-          date: new Date(validatedData.date),
+          date: new Date(validatedData.date + "T12:00:00"),
           duration: validatedData.duration,
           caloriesBurned: validatedData.caloriesBurned,
           notes: validatedData.notes,
@@ -373,7 +373,7 @@ export async function updateCardioWorkout(workoutId: string, formData: FormData)
         data: {
           name: validatedData.name,
           type: validatedData.type as WorkoutType,
-          date: new Date(validatedData.date),
+          date: new Date(validatedData.date + "T12:00:00"),
           duration: validatedData.duration,
           caloriesBurned: validatedData.caloriesBurned,
           notes: validatedData.notes,

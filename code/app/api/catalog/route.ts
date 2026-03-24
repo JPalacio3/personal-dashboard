@@ -22,6 +22,7 @@ export async function GET(request: NextRequest) {
 
     const catalogType = searchParams.get("catalogType") as CatalogType
     const parentId = searchParams.get("parentId")
+    const rootOnly = searchParams.get("rootOnly") === "true"
     const format = searchParams.get("format") || "flat"
 
     if (!catalogType) {
@@ -54,6 +55,9 @@ export async function GET(request: NextRequest) {
     // If parentId is provided, get children of that parent
     if (parentId !== null && parentId !== undefined && parentId !== "") {
       items = await getCatalogItemsByParent(user.id, catalogType, parentId)
+    } else if (rootOnly) {
+      // Get only root-level items (parentId IS NULL)
+      items = await getCatalogItemsByParent(user.id, catalogType, null)
     } else {
       // Get all items for this catalog type
       items = await getUserCatalogItems(user.id, catalogType)

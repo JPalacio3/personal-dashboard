@@ -136,8 +136,8 @@ npm run prisma:seed                   # Seeds (ejecutar desde host, NO desde con
 ## Git Workflow (resumen)
 
 ```bash
-# 1. Crear branch desde develop
-git checkout develop && git pull origin develop
+# 1. Crear branch desde main
+git checkout main && git pull origin main
 git checkout -b "feature/nombre"
 
 # 2. Pre-commit checks
@@ -151,7 +151,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 
 # 4. PR
 git push -u origin "feature/nombre"
-gh pr create --base develop --title "feat: Descripción" --body "..."
+gh pr create --base main --title "feat: Descripción" --body "..."
 ```
 
 **Branch naming:** `feature/`, `fix/`, `refactor/`, `docs/`, `chore/`, `hotfix/`

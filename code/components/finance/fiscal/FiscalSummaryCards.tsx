@@ -70,7 +70,7 @@ export default function FiscalSummaryCards({
           className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4"
         >
           <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{card.label}</p>
-          <p className={`text-xl font-bold ${card.color}`}>{card.value}</p>
+          <p className={`text-base sm:text-xl font-bold ${card.color} truncate`} title={card.value}>{card.value}</p>
           {card.sub && (
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 truncate" title={card.sub}>
               {card.sub}

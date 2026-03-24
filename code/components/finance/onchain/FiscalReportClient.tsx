@@ -15,6 +15,7 @@ interface FiscalEvent {
   gainLossMXN: number
   gasFeeDeduction: number
   exchangeRate: number
+  closedPnlUSD: number | null
   transaction: {
     tokenSoldSymbol: string | null
     tokenSoldAmount: number | null
@@ -24,6 +25,7 @@ interface FiscalEvent {
     tokenBoughtPriceUSD: number | null
     timestamp: Date
     dataSource: string
+    closedPnl: number | null
   }
 }
 
@@ -100,18 +102,20 @@ export default function FiscalReportClient({ events, holdings }: FiscalReportCli
       costBasisMXN: number
       proceedsMXN: number
       gainLossMXN: number
+      closedPnlUSD: number
       eventCount: number
     }> = {}
 
     for (const event of filteredEvents) {
       const token = event.transaction.tokenSoldSymbol || "UNKNOWN"
       if (!map[token]) {
-        map[token] = { soldAmount: 0, costBasisMXN: 0, proceedsMXN: 0, gainLossMXN: 0, eventCount: 0 }
+        map[token] = { soldAmount: 0, costBasisMXN: 0, proceedsMXN: 0, gainLossMXN: 0, closedPnlUSD: 0, eventCount: 0 }
       }
       map[token].soldAmount += event.transaction.tokenSoldAmount || 0
       map[token].costBasisMXN += event.costBasisMXN
       map[token].proceedsMXN += event.proceedsMXN
       map[token].gainLossMXN += event.gainLossMXN
+      map[token].closedPnlUSD += event.closedPnlUSD || 0
       map[token].eventCount++
     }
 
@@ -122,7 +126,7 @@ export default function FiscalReportClient({ events, holdings }: FiscalReportCli
     const headers = [
       "Fecha", "Periodo", "Token Vendido", "Token Comprado", "Cant. Vendida",
       "Costo Base (MXN)", "P. Costo Prom. (MXN)", "Ingresos (MXN)", "P. Venta (MXN)",
-      "G/P (MXN)", "G/P (USD)", "Gas (USD)", "Tipo de Cambio", "Fuente"
+      "G/P (MXN)", "G/P (USD)", "Gas (USD)", "HL P&L (USD)", "Tipo de Cambio", "Fuente"
     ]
     const rows = filteredEvents.map((e) => {
       const soldAmt = e.transaction.tokenSoldAmount || 0
@@ -139,6 +143,7 @@ export default function FiscalReportClient({ events, holdings }: FiscalReportCli
         e.gainLossMXN.toFixed(2),
         e.gainLossUSD.toFixed(2),
         e.gasFeeDeduction.toFixed(2),
+        e.closedPnlUSD != null ? e.closedPnlUSD.toFixed(2) : "",
         e.exchangeRate.toFixed(2),
         e.transaction.dataSource,
       ].join(",")
@@ -152,7 +157,7 @@ export default function FiscalReportClient({ events, holdings }: FiscalReportCli
   const exportTokenPnLCSV = () => {
     const headers = [
       "Token", "Cant. Vendida", "Costo Base (MXN)", "Ingresos (MXN)",
-      "P. Prom. Compra (MXN)", "P. Prom. Venta (MXN)", "G/P Realizada (MXN)", "# Operaciones"
+      "P. Prom. Compra (MXN)", "P. Prom. Venta (MXN)", "G/P Realizada (MXN)", "HL P&L (USD)", "# Operaciones"
     ]
     const sorted = [...tokenPnL].sort((a, b) => Math.abs(b.gainLossMXN) - Math.abs(a.gainLossMXN))
     const rows = sorted.map((r) => [
@@ -163,6 +168,7 @@ export default function FiscalReportClient({ events, holdings }: FiscalReportCli
       r.soldAmount > 0 ? (r.costBasisMXN / r.soldAmount).toFixed(2) : "",
       r.soldAmount > 0 ? (r.proceedsMXN / r.soldAmount).toFixed(2) : "",
       r.gainLossMXN.toFixed(2),
+      r.closedPnlUSD !== 0 ? r.closedPnlUSD.toFixed(2) : "",
       r.eventCount,
     ].join(","))
     downloadCSV(

@@ -955,6 +955,9 @@ model OnchainTransaction {
   gasFeeETH     Float?
   gasFeeUSD     Float?
 
+  // Hyperliquid closed P&L (realized profit/loss from the exchange)
+  closedPnl     Float?
+
   // Raw data from API
   rawData       Json?
 
@@ -1000,6 +1003,7 @@ model OnchainFiscalEvent {
   gainLossUSD     Float
   gainLossMXN     Float
   gasFeeDeduction Float       @default(0)
+  closedPnlUSD    Float?      // Hyperliquid closed P&L (reference, not used for SAT calculation)
   fiscalPeriod    String      // "2026-Q1", "2026-03", etc.
   exchangeRate    Float       // USD/MXN rate at time of calculation
   createdAt       DateTime    @default(now())
