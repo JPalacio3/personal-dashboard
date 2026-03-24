@@ -6,6 +6,7 @@ import {
   normalizeHyperliquidTrade,
 } from "./hyperliquid-client"
 import { parseAllTransfers } from "./parser"
+import { enrichTransactionPrices } from "./price-enricher"
 import type { Prisma, OnchainDataSource } from "@prisma/client"
 import type { CovalentERC20Transfer } from "./covalent-client"
 
@@ -75,21 +76,24 @@ export async function syncWallet(
     // 3. Parse and classify
     const parsedTxs = parseAllTransfers(transfers, wallet.address)
 
+    // 3.5. Enrich with historical prices from DeFiLlama
+    const enrichedTxs = await enrichTransactionPrices(parsedTxs)
+
     // 4. Filter by date range (last sync or all history for first sync)
     const sinceDate = wallet.lastSyncAt
       ? wallet.lastSyncAt
       : new Date(0) // First sync: import all history
 
-    if (parsedTxs.length > 0) {
-      const dates = parsedTxs.map((tx) => tx.timestamp)
+    if (enrichedTxs.length > 0) {
+      const dates = enrichedTxs.map((tx) => tx.timestamp)
       const oldest = new Date(Math.min(...dates.map((d) => d.getTime())))
       const newest = new Date(Math.max(...dates.map((d) => d.getTime())))
       console.log(
-        `[Sync] ${parsedTxs.length} parsed txs via ${source}, range: ${oldest.toISOString()} to ${newest.toISOString()}, sinceDate: ${sinceDate.toISOString()}`
+        `[Sync] ${enrichedTxs.length} parsed txs via ${source}, range: ${oldest.toISOString()} to ${newest.toISOString()}, sinceDate: ${sinceDate.toISOString()}`
       )
     }
 
-    const filteredTxs = parsedTxs.filter((tx) => tx.timestamp >= sinceDate)
+    const filteredTxs = enrichedTxs.filter((tx) => tx.timestamp >= sinceDate)
 
     // 5. Upsert transactions
     for (const tx of filteredTxs) {

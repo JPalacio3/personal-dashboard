@@ -1,9 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { TrashIcon, PencilIcon } from "@heroicons/react/24/outline"
+import { TrashIcon, PencilIcon, ArrowPathIcon } from "@heroicons/react/24/outline"
 import SyncButton from "./SyncButton"
-import { deleteOnchainWallet, updateOnchainWallet } from "@/app/dashboard/finance/onchain/actions"
+import { deleteOnchainWallet, updateOnchainWallet, enrichAndRecalculateWallet } from "@/app/dashboard/finance/onchain/actions"
 
 interface Wallet {
   id: string
@@ -23,6 +23,22 @@ export default function WalletList({ wallets }: WalletListProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editLabel, setEditLabel] = useState("")
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [enriching, setEnriching] = useState<string | null>(null)
+
+  const handleEnrich = async (walletId: string) => {
+    setEnriching(walletId)
+    try {
+      const result = await enrichAndRecalculateWallet(walletId)
+      if (result.success) {
+        alert(`Precios enriquecidos: ${result.enriched} txs actualizadas, ${result.fiscalProcessed} eventos fiscales recalculados`)
+      } else {
+        alert(`Error: ${result.error}`)
+      }
+    } catch {
+      alert("Error al enriquecer precios")
+    }
+    setEnriching(null)
+  }
 
   const handleEdit = (wallet: Wallet) => {
     setEditingId(wallet.id)
@@ -100,6 +116,14 @@ export default function WalletList({ wallets }: WalletListProps) {
 
             <div className="flex items-center gap-2 shrink-0">
               <SyncButton walletId={wallet.id} lastSyncAt={wallet.lastSyncAt} />
+              <button
+                onClick={() => handleEnrich(wallet.id)}
+                disabled={enriching === wallet.id}
+                className="p-1.5 rounded-md text-amber-500 hover:text-amber-700 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/20 disabled:opacity-50"
+                title="Enriquecer precios y recalcular"
+              >
+                <ArrowPathIcon className={`w-4 h-4 ${enriching === wallet.id ? "animate-spin" : ""}`} />
+              </button>
               <button
                 onClick={() => handleEdit(wallet)}
                 className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
