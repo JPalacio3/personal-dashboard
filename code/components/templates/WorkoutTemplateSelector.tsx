@@ -52,6 +52,7 @@ export default function WorkoutTemplateSelector({
   const [selectedTemplate, setSelectedTemplate] = useState<WorkoutTemplate | null>(null)
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [enriching, setEnriching] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -95,21 +96,75 @@ export default function WorkoutTemplateSelector({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const handleSelect = (template: WorkoutTemplate) => {
+  const handleSelect = async (template: WorkoutTemplate) => {
     setSelectedTemplate(template)
-    onTemplateLoad({
-      name: template.name,
-      exercises: template.exercises.map(ex => ({
-        exerciseTypeId: ex.exerciseTypeId,
-        muscleGroupId: ex.muscleGroupId,
-        equipmentId: ex.equipmentId,
-        sets: ex.sets,
-        reps: ex.reps,
-        weight: ex.weight,
-        notes: ex.notes
-      }))
-    })
     setIsOpen(false)
+    setEnriching(true)
+
+    try {
+      // Filter exercises with valid exerciseTypeId
+      const validExercises = template.exercises.filter(ex => ex.exerciseTypeId)
+
+      // Fetch last performance for all exercises in parallel
+      const historyResults = await Promise.all(
+        validExercises.map(async (ex, idx) => {
+          try {
+            const res = await fetch(`/api/exercises/${ex.exerciseTypeId}/last`)
+            if (res.ok) {
+              const data = await res.json()
+              if (data.found && data.lastWorkout) {
+                return { idx, last: data.lastWorkout }
+              }
+            }
+          } catch {
+            // Silently fail for individual exercises
+          }
+          return { idx, last: null }
+        })
+      )
+
+      // Build history lookup map
+      const historyMap = new Map(
+        historyResults
+          .filter((r): r is { idx: number; last: NonNullable<typeof r.last> } => r.last !== null)
+          .map(r => [r.idx, r.last])
+      )
+
+      // Enrich exercises with last workout values, falling back to template defaults
+      onTemplateLoad({
+        name: template.name,
+        exercises: validExercises.map((ex, idx) => {
+          const hist = historyMap.get(idx)
+          return {
+            exerciseTypeId: ex.exerciseTypeId,
+            muscleGroupId: hist?.muscleGroupId ?? ex.muscleGroupId,
+            equipmentId: hist?.equipmentId ?? ex.equipmentId,
+            sets: hist?.sets ?? ex.sets,
+            reps: hist?.reps ?? ex.reps,
+            weight: hist?.weight ?? ex.weight,
+            notes: ex.notes,
+          }
+        })
+      })
+    } catch {
+      // Fallback: load template without enrichment, filtering invalid exercises
+      onTemplateLoad({
+        name: template.name,
+        exercises: template.exercises
+          .filter(ex => ex.exerciseTypeId)
+          .map(ex => ({
+            exerciseTypeId: ex.exerciseTypeId,
+            muscleGroupId: ex.muscleGroupId,
+            equipmentId: ex.equipmentId,
+            sets: ex.sets,
+            reps: ex.reps,
+            weight: ex.weight,
+            notes: ex.notes,
+          }))
+      })
+    } finally {
+      setEnriching(false)
+    }
   }
 
   const getDifficultyBadge = (diff: string | null) => {
@@ -140,13 +195,24 @@ export default function WorkoutTemplateSelector({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        disabled={loading}
+        disabled={loading || enriching}
         className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md flex items-center justify-between bg-white dark:bg-gray-800 hover:border-gray-400 dark:hover:border-gray-500 disabled:bg-gray-100 dark:disabled:bg-gray-700 disabled:cursor-not-allowed"
       >
         <span className={selectedTemplate ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'}>
-          {selectedTemplate ? selectedTemplate.name : 'Cargar desde template...'}
+          {enriching
+            ? 'Cargando valores anteriores...'
+            : selectedTemplate
+              ? selectedTemplate.name
+              : 'Cargar desde template...'}
         </span>
-        <ChevronUpDownIcon className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+        {enriching ? (
+          <svg className="animate-spin h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+          </svg>
+        ) : (
+          <ChevronUpDownIcon className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+        )}
       </button>
 
       {/* Dropdown */}

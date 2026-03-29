@@ -239,17 +239,20 @@ model WorkoutTemplate {
   userId      String?  // NULL = public template
   name        String
   description String?
+  type        WorkoutType @default(GYM) // GYM | SWIMMING | RUNNING | CYCLING
   isPublic    Boolean  @default(false) // Public templates visible to all users
   difficulty  TemplateDifficulty? // BEGINNER | INTERMEDIATE | ADVANCED
   tags        String[] @default([]) // e.g., ["strength", "upper-body", "push"]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user      User?                     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  exercises WorkoutTemplateExercise[]
+  user         User?                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises    WorkoutTemplateExercise[]
+  cardioTarget CardioTemplateTarget?
 
   @@index([userId])
   @@index([isPublic])
+  @@index([type])
   @@map("workout_templates")
 }
 
@@ -277,6 +280,38 @@ model WorkoutTemplateExercise {
   @@index([templateId])
   @@index([exerciseTypeId])
   @@map("workout_template_exercises")
+}
+
+model CardioTemplateTarget {
+  id         String @id @default(cuid())
+  templateId String @unique
+
+  // Common cardio targets
+  duration       Int?    // Target minutes
+  distance       Float?  // Target distance (meters for swimming, km for running/cycling)
+  distanceUnit   String? // "m" | "km"
+  caloriesBurned Int?    // Target calories
+  avgHeartRate   Int?    // Target avg heart rate
+
+  // Swimming-specific
+  laps       Int?
+  poolSize   Int?    // 25 or 50 meters
+  strokeType String? // FREESTYLE | BACKSTROKE | BREASTSTROKE | BUTTERFLY | MIXED
+
+  // Running-specific
+  pace          Float? // Target min/km
+  elevationGain Float? // Target meters
+
+  // Cycling-specific
+  avgSpeed Float? // Target km/h
+  maxSpeed Float? // Target km/h
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  template WorkoutTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@map("cardio_template_targets")
 }
 
 enum TemplateDifficulty {

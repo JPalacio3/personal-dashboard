@@ -13,7 +13,22 @@ const SheetTrigger = SheetPrimitive.Trigger
 
 const SheetClose = SheetPrimitive.Close
 
-const SheetPortal = SheetPrimitive.Portal
+const SheetPortal = ({
+  children,
+  ...props
+}: SheetPrimitive.DialogPortalProps) => {
+  const [container, setContainer] = React.useState<HTMLElement | null>(null)
+
+  React.useEffect(() => {
+    setContainer(document.getElementById("radix-portal-root"))
+  }, [])
+
+  return (
+    <SheetPrimitive.Portal container={container} {...props}>
+      {children}
+    </SheetPrimitive.Portal>
+  )
+}
 
 const SheetOverlay = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Overlay>,

@@ -18,6 +18,7 @@ export const WorkoutTemplateExerciseSchema = z.object({
 export const WorkoutTemplateSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters").max(100, "Name too long"),
   description: z.string().max(500).optional().nullable(),
+  type: z.enum(["GYM", "SWIMMING", "RUNNING", "CYCLING"]).default("GYM"),
   isPublic: z.boolean().default(false),
   difficulty: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]).optional().nullable(),
   tags: z.array(z.string()).default([]),
@@ -33,6 +34,48 @@ export const UpdateWorkoutTemplateExerciseSchema = WorkoutTemplateExerciseSchema
 
 export const UpdateWorkoutTemplateSchema = WorkoutTemplateSchema.extend({
   exercises: z.array(UpdateWorkoutTemplateExerciseSchema).optional(),
+})
+
+// ============================================
+// CARDIO WORKOUT TEMPLATES
+// ============================================
+
+export const CardioTemplateTargetSchema = z.object({
+  duration: z.number().int().min(1).max(600).optional().nullable(),
+  distance: z.number().min(0).optional().nullable(),
+  distanceUnit: z.enum(["m", "km"]).optional().nullable(),
+  caloriesBurned: z.number().int().min(0).optional().nullable(),
+  avgHeartRate: z.number().int().min(30).max(250).optional().nullable(),
+  // Swimming
+  laps: z.number().int().min(0).optional().nullable(),
+  poolSize: z.number().int().optional().nullable(),
+  strokeType: z.enum(["FREESTYLE", "BACKSTROKE", "BREASTSTROKE", "BUTTERFLY", "MIXED"]).optional().nullable(),
+  // Running
+  pace: z.number().min(0).optional().nullable(),
+  elevationGain: z.number().min(0).optional().nullable(),
+  // Cycling
+  avgSpeed: z.number().min(0).optional().nullable(),
+  maxSpeed: z.number().min(0).optional().nullable(),
+})
+
+export const CardioWorkoutTemplateSchema = z.object({
+  name: z.string().min(3, "Name must be at least 3 characters").max(100, "Name too long"),
+  description: z.string().max(500).optional().nullable(),
+  type: z.enum(["SWIMMING", "RUNNING", "CYCLING"]),
+  isPublic: z.boolean().default(false),
+  difficulty: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]).optional().nullable(),
+  tags: z.array(z.string()).default([]),
+  cardioTarget: CardioTemplateTargetSchema,
+})
+
+export const UpdateCardioWorkoutTemplateSchema = z.object({
+  name: z.string().min(3, "Name must be at least 3 characters").max(100, "Name too long"),
+  description: z.string().max(500).optional().nullable(),
+  type: z.enum(["SWIMMING", "RUNNING", "CYCLING"]),
+  isPublic: z.boolean().default(false),
+  difficulty: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]).optional().nullable(),
+  tags: z.array(z.string()).default([]),
+  cardioTarget: CardioTemplateTargetSchema.optional(),
 })
 
 // ============================================
@@ -78,6 +121,10 @@ export type WorkoutTemplateExerciseInput = z.infer<typeof WorkoutTemplateExercis
 export type WorkoutTemplateInput = z.infer<typeof WorkoutTemplateSchema>
 export type WorkoutTemplateWithExercisesInput = z.infer<typeof WorkoutTemplateWithExercisesSchema>
 export type UpdateWorkoutTemplateInput = z.infer<typeof UpdateWorkoutTemplateSchema>
+
+export type CardioTemplateTargetInput = z.infer<typeof CardioTemplateTargetSchema>
+export type CardioWorkoutTemplateInput = z.infer<typeof CardioWorkoutTemplateSchema>
+export type UpdateCardioWorkoutTemplateInput = z.infer<typeof UpdateCardioWorkoutTemplateSchema>
 
 export type MealTemplateItemInput = z.infer<typeof MealTemplateItemSchema>
 export type MealTemplateInput = z.infer<typeof MealTemplateSchema>

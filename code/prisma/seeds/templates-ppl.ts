@@ -38,6 +38,16 @@ async function getCatalog() {
       legPress: await find('exercise_category', 'leg-press'),
       shrugs: await find('exercise_category', 'shrugs'),
       tBarRow: await find('exercise_category', 't-bar-row'),
+      facePulls: await find('exercise_category', 'face-pulls'),
+      bandPullAparts: await find('exercise_category', 'band-pull-aparts'),
+      externalRotation: await find('exercise_category', 'external-rotation'),
+      straightArmPulldown: await find('exercise_category', 'straight-arm-pulldown'),
+      pullover: await find('exercise_category', 'pullover'),
+      invertedRows: await find('exercise_category', 'inverted-rows'),
+      highPulls: await find('exercise_category', 'high-pulls'),
+      tricepKickbacks: await find('exercise_category', 'tricep-kickbacks'),
+      hipThrust: await find('exercise_category', 'hip-thrust'),
+      reverseHyperextension: await find('exercise_category', 'reverse-hyperextension'),
     },
     // Muscle groups
     mg: {
@@ -86,7 +96,7 @@ async function seedPPLTemplates() {
       exercises: {
         create: [
           {
-            exerciseTypeId: null,
+            exerciseTypeId: c.ex.externalRotation,
             muscleGroupId: c.mg.shoulders,
             equipmentId: c.eq.noEquipment,
             sets: 2,
@@ -167,7 +177,7 @@ async function seedPPLTemplates() {
             sortOrder: 8
           },
           {
-            exerciseTypeId: null,
+            exerciseTypeId: c.ex.tricepKickbacks,
             muscleGroupId: c.mg.triceps,
             equipmentId: c.eq.dumbbell,
             sets: 3,
@@ -221,7 +231,7 @@ async function seedPPLTemplates() {
             sortOrder: 2
           },
           {
-            exerciseTypeId: null,
+            exerciseTypeId: c.ex.straightArmPulldown,
             muscleGroupId: c.mg.back,
             equipmentId: c.eq.cable,
             sets: 3,
@@ -230,7 +240,7 @@ async function seedPPLTemplates() {
             sortOrder: 3
           },
           {
-            exerciseTypeId: null,
+            exerciseTypeId: c.ex.pullover,
             muscleGroupId: c.mg.back,
             equipmentId: c.eq.dumbbell,
             sets: 3,
@@ -302,7 +312,7 @@ async function seedPPLTemplates() {
       exercises: {
         create: [
           {
-            exerciseTypeId: null,
+            exerciseTypeId: c.ex.reverseHyperextension,
             muscleGroupId: c.mg.glutes,
             equipmentId: c.eq.bodyweight,
             sets: 2,
@@ -374,7 +384,7 @@ async function seedPPLTemplates() {
             sortOrder: 7
           },
           {
-            exerciseTypeId: null,
+            exerciseTypeId: c.ex.facePulls,
             muscleGroupId: c.mg.shoulders,
             equipmentId: c.eq.cable,
             sets: 3,
@@ -410,7 +420,7 @@ async function seedPPLTemplates() {
       exercises: {
         create: [
           {
-            exerciseTypeId: null,
+            exerciseTypeId: c.ex.bandPullAparts,
             muscleGroupId: c.mg.shoulders,
             equipmentId: c.eq.noEquipment,
             sets: 2,
@@ -518,7 +528,7 @@ async function seedPPLTemplates() {
       exercises: {
         create: [
           {
-            exerciseTypeId: null,
+            exerciseTypeId: c.ex.facePulls,
             muscleGroupId: c.mg.shoulders,
             equipmentId: c.eq.cable,
             sets: 2,
@@ -545,7 +555,7 @@ async function seedPPLTemplates() {
             sortOrder: 2
           },
           {
-            exerciseTypeId: null,
+            exerciseTypeId: c.ex.highPulls,
             muscleGroupId: c.mg.back,
             equipmentId: c.eq.dumbbell,
             sets: 3,
@@ -563,7 +573,7 @@ async function seedPPLTemplates() {
             sortOrder: 4
           },
           {
-            exerciseTypeId: null,
+            exerciseTypeId: c.ex.invertedRows,
             muscleGroupId: c.mg.back,
             equipmentId: c.eq.bodyweight,
             sets: 3,
@@ -644,7 +654,7 @@ async function seedPPLTemplates() {
             sortOrder: 1
           },
           {
-            exerciseTypeId: null,
+            exerciseTypeId: c.ex.hipThrust,
             muscleGroupId: c.mg.glutes,
             equipmentId: c.eq.barbell,
             sets: 4,

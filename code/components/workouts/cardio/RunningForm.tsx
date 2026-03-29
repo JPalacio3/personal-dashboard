@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
+import CardioTemplateSelector, { type CardioTemplateData } from "@/components/workouts/templates/CardioTemplateSelector"
 
 const runningFormSchema = z.object({
   name: z.string().min(3, "Minimo 3 caracteres").max(100),
@@ -103,12 +104,29 @@ export default function RunningForm({ workout }: RunningFormProps) {
     }
   }
 
+  const handleTemplateLoad = (data: CardioTemplateData) => {
+    if (data.name) form.setValue("name", data.name)
+    if (data.duration) form.setValue("duration", data.duration)
+    if (data.distance) form.setValue("distance", data.distance)
+    if (data.caloriesBurned) form.setValue("caloriesBurned", data.caloriesBurned)
+    if (data.avgHeartRate) form.setValue("avgHeartRate", data.avgHeartRate)
+    if (data.pace) form.setValue("pace", data.pace)
+    if (data.elevationGain) form.setValue("elevationGain", data.elevationGain)
+  }
+
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
       {error && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-md">
           {error}
         </div>
+      )}
+
+      {!isEditing && (
+        <CardioTemplateSelector
+          workoutType="RUNNING"
+          onTemplateLoad={handleTemplateLoad}
+        />
       )}
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 space-y-4">

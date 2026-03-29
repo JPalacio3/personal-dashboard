@@ -1,11 +1,18 @@
 import { prisma } from "@/lib/db/prisma"
-import type { WorkoutTemplateWithExercisesInput, UpdateWorkoutTemplateInput } from "@/lib/validations/templates"
+import type {
+  WorkoutTemplateWithExercisesInput,
+  UpdateWorkoutTemplateInput,
+  CardioWorkoutTemplateInput,
+  UpdateCardioWorkoutTemplateInput
+} from "@/lib/validations/templates"
+import type { WorkoutType } from "@prisma/client"
 
 // ============================================
 // GET WORKOUT TEMPLATES
 // ============================================
 
 export async function getWorkoutTemplates(userId: string, filters?: {
+  type?: WorkoutType
   isPublic?: boolean
   difficulty?: "BEGINNER" | "INTERMEDIATE" | "ADVANCED"
   tags?: string[]
@@ -18,6 +25,10 @@ export async function getWorkoutTemplates(userId: string, filters?: {
       { userId, isPublic: false },
       { isPublic: true }
     ]
+  }
+
+  if (filters?.type) {
+    where.type = filters.type
   }
 
   if (filters?.difficulty) {
@@ -60,6 +71,7 @@ export async function getWorkoutTemplates(userId: string, filters?: {
             sortOrder: 'asc'
           }
         },
+        cardioTarget: true,
         user: {
           select: {
             name: true,
@@ -104,6 +116,7 @@ export async function getWorkoutTemplateById(id: string, userId: string) {
           sortOrder: 'asc'
         }
       },
+      cardioTarget: true,
       user: {
         select: {
           name: true,
@@ -121,7 +134,7 @@ export async function getWorkoutTemplateById(id: string, userId: string) {
 }
 
 // ============================================
-// CREATE WORKOUT TEMPLATE
+// CREATE WORKOUT TEMPLATE (GYM)
 // ============================================
 
 export async function createWorkoutTemplate(
@@ -133,6 +146,7 @@ export async function createWorkoutTemplate(
       userId,
       name: data.name,
       description: data.description || null,
+      type: data.type || "GYM",
       isPublic: data.isPublic,
       difficulty: data.difficulty || null,
       tags: data.tags,
@@ -167,7 +181,55 @@ export async function createWorkoutTemplate(
 }
 
 // ============================================
-// UPDATE WORKOUT TEMPLATE
+// CREATE CARDIO WORKOUT TEMPLATE
+// ============================================
+
+export async function createCardioWorkoutTemplate(
+  userId: string,
+  data: CardioWorkoutTemplateInput
+) {
+  const template = await prisma.workoutTemplate.create({
+    data: {
+      userId,
+      name: data.name,
+      description: data.description || null,
+      type: data.type,
+      isPublic: data.isPublic,
+      difficulty: data.difficulty || null,
+      tags: data.tags,
+      cardioTarget: {
+        create: {
+          duration: data.cardioTarget.duration ?? null,
+          distance: data.cardioTarget.distance ?? null,
+          distanceUnit: data.cardioTarget.distanceUnit ?? null,
+          caloriesBurned: data.cardioTarget.caloriesBurned ?? null,
+          avgHeartRate: data.cardioTarget.avgHeartRate ?? null,
+          laps: data.cardioTarget.laps ?? null,
+          poolSize: data.cardioTarget.poolSize ?? null,
+          strokeType: data.cardioTarget.strokeType ?? null,
+          pace: data.cardioTarget.pace ?? null,
+          elevationGain: data.cardioTarget.elevationGain ?? null,
+          avgSpeed: data.cardioTarget.avgSpeed ?? null,
+          maxSpeed: data.cardioTarget.maxSpeed ?? null,
+        }
+      }
+    },
+    include: {
+      cardioTarget: true,
+      user: {
+        select: {
+          name: true,
+          email: true
+        }
+      }
+    }
+  })
+
+  return template
+}
+
+// ============================================
+// UPDATE WORKOUT TEMPLATE (GYM)
 // ============================================
 
 export async function updateWorkoutTemplate(
@@ -228,6 +290,81 @@ export async function updateWorkoutTemplate(
 }
 
 // ============================================
+// UPDATE CARDIO WORKOUT TEMPLATE
+// ============================================
+
+export async function updateCardioWorkoutTemplate(
+  id: string,
+  userId: string,
+  data: UpdateCardioWorkoutTemplateInput
+) {
+  const existing = await prisma.workoutTemplate.findFirst({
+    where: { id, userId }
+  })
+
+  if (!existing) {
+    throw new Error("Template not found or access denied")
+  }
+
+  const template = await prisma.workoutTemplate.update({
+    where: { id },
+    data: {
+      name: data.name,
+      description: data.description || null,
+      type: data.type,
+      isPublic: data.isPublic,
+      difficulty: data.difficulty || null,
+      tags: data.tags,
+      ...(data.cardioTarget && {
+        cardioTarget: {
+          upsert: {
+            create: {
+              duration: data.cardioTarget.duration ?? null,
+              distance: data.cardioTarget.distance ?? null,
+              distanceUnit: data.cardioTarget.distanceUnit ?? null,
+              caloriesBurned: data.cardioTarget.caloriesBurned ?? null,
+              avgHeartRate: data.cardioTarget.avgHeartRate ?? null,
+              laps: data.cardioTarget.laps ?? null,
+              poolSize: data.cardioTarget.poolSize ?? null,
+              strokeType: data.cardioTarget.strokeType ?? null,
+              pace: data.cardioTarget.pace ?? null,
+              elevationGain: data.cardioTarget.elevationGain ?? null,
+              avgSpeed: data.cardioTarget.avgSpeed ?? null,
+              maxSpeed: data.cardioTarget.maxSpeed ?? null,
+            },
+            update: {
+              duration: data.cardioTarget.duration ?? null,
+              distance: data.cardioTarget.distance ?? null,
+              distanceUnit: data.cardioTarget.distanceUnit ?? null,
+              caloriesBurned: data.cardioTarget.caloriesBurned ?? null,
+              avgHeartRate: data.cardioTarget.avgHeartRate ?? null,
+              laps: data.cardioTarget.laps ?? null,
+              poolSize: data.cardioTarget.poolSize ?? null,
+              strokeType: data.cardioTarget.strokeType ?? null,
+              pace: data.cardioTarget.pace ?? null,
+              elevationGain: data.cardioTarget.elevationGain ?? null,
+              avgSpeed: data.cardioTarget.avgSpeed ?? null,
+              maxSpeed: data.cardioTarget.maxSpeed ?? null,
+            }
+          }
+        }
+      })
+    },
+    include: {
+      cardioTarget: true,
+      user: {
+        select: {
+          name: true,
+          email: true
+        }
+      }
+    }
+  })
+
+  return template
+}
+
+// ============================================
 // DELETE WORKOUT TEMPLATE
 // ============================================
 
@@ -255,17 +392,39 @@ export async function deleteWorkoutTemplate(id: string, userId: string) {
 export async function loadWorkoutTemplate(id: string, userId: string) {
   const template = await getWorkoutTemplateById(id, userId)
 
-  // Transform template to workout format
+  if (template.type === "GYM") {
+    return {
+      type: "GYM" as const,
+      name: template.name,
+      exercises: template.exercises.map(ex => ({
+        exerciseTypeId: ex.exerciseTypeId,
+        muscleGroupId: ex.muscleGroupId,
+        equipmentId: ex.equipmentId,
+        sets: ex.sets,
+        reps: ex.reps,
+        weight: ex.weight,
+        notes: ex.notes
+      }))
+    }
+  }
+
+  // Cardio template
   return {
+    type: template.type,
     name: template.name,
-    exercises: template.exercises.map(ex => ({
-      exerciseTypeId: ex.exerciseTypeId,
-      muscleGroupId: ex.muscleGroupId,
-      equipmentId: ex.equipmentId,
-      sets: ex.sets,
-      reps: ex.reps,
-      weight: ex.weight,
-      notes: ex.notes
-    }))
+    cardioTarget: template.cardioTarget ? {
+      duration: template.cardioTarget.duration,
+      distance: template.cardioTarget.distance,
+      distanceUnit: template.cardioTarget.distanceUnit,
+      caloriesBurned: template.cardioTarget.caloriesBurned,
+      avgHeartRate: template.cardioTarget.avgHeartRate,
+      laps: template.cardioTarget.laps,
+      poolSize: template.cardioTarget.poolSize,
+      strokeType: template.cardioTarget.strokeType,
+      pace: template.cardioTarget.pace,
+      elevationGain: template.cardioTarget.elevationGain,
+      avgSpeed: template.cardioTarget.avgSpeed,
+      maxSpeed: template.cardioTarget.maxSpeed,
+    } : null
   }
 }

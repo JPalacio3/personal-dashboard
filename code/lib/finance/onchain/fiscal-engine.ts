@@ -55,7 +55,7 @@ export async function processBatchFiscalEvents(
     where: {
       walletId,
       status: { in: ["CLASSIFIED", "MANUALLY_OVERRIDDEN"] },
-      type: "SWAP",
+      type: { in: ["SWAP", "TRANSFER_IN", "TRANSFER_OUT"] },
       fiscalEvent: null, // Only unprocessed
     },
     orderBy: { timestamp: "asc" },
@@ -67,7 +67,46 @@ export async function processBatchFiscalEvents(
   for (const tx of transactions) {
     try {
       await prisma.$transaction(async (prismaClient) => {
-        // Get or create inventory for the sold token
+        // TRANSFER_IN: add to inventory, no fiscal event
+        if (tx.type === "TRANSFER_IN" && tx.tokenBoughtAddress && tx.tokenBoughtAmount) {
+          const boughtInventory = await prismaClient.onchainTokenInventory.findUnique({
+            where: { walletId_tokenAddress: { walletId, tokenAddress: tx.tokenBoughtAddress } },
+          })
+          const currentBought: InventoryState = boughtInventory
+            ? { totalAmount: boughtInventory.totalAmount, avgCostBasisUSD: boughtInventory.avgCostBasisUSD, avgCostBasisMXN: boughtInventory.avgCostBasisMXN }
+            : { totalAmount: 0, avgCostBasisUSD: 0, avgCostBasisMXN: 0 }
+
+          const priceUSD = tx.tokenBoughtPriceUSD ?? 0
+          const newCostUSD = priceUSD * tx.tokenBoughtAmount
+          const newCostMXN = newCostUSD * exchangeRate
+
+          const updated = calculateAverageCost(currentBought, tx.tokenBoughtAmount, newCostUSD, newCostMXN)
+          await prismaClient.onchainTokenInventory.upsert({
+            where: { walletId_tokenAddress: { walletId, tokenAddress: tx.tokenBoughtAddress } },
+            update: { totalAmount: updated.totalAmount, avgCostBasisUSD: updated.avgCostBasisUSD, avgCostBasisMXN: updated.avgCostBasisMXN, tokenSymbol: tx.tokenBoughtSymbol || "UNKNOWN" },
+            create: { walletId, tokenAddress: tx.tokenBoughtAddress, tokenSymbol: tx.tokenBoughtSymbol || "UNKNOWN", totalAmount: updated.totalAmount, avgCostBasisUSD: updated.avgCostBasisUSD, avgCostBasisMXN: updated.avgCostBasisMXN },
+          })
+          await prismaClient.onchainTransaction.update({ where: { id: tx.id }, data: { status: "FISCAL_PROCESSED" } })
+          return
+        }
+
+        // TRANSFER_OUT: reduce inventory, no fiscal event
+        if (tx.type === "TRANSFER_OUT" && tx.tokenSoldAddress && tx.tokenSoldAmount) {
+          const soldInventory = await prismaClient.onchainTokenInventory.findUnique({
+            where: { walletId_tokenAddress: { walletId, tokenAddress: tx.tokenSoldAddress } },
+          })
+          if (soldInventory) {
+            const newAmount = Math.max(0, soldInventory.totalAmount - tx.tokenSoldAmount)
+            await prismaClient.onchainTokenInventory.update({
+              where: { walletId_tokenAddress: { walletId, tokenAddress: tx.tokenSoldAddress } },
+              data: { totalAmount: newAmount },
+            })
+          }
+          await prismaClient.onchainTransaction.update({ where: { id: tx.id }, data: { status: "FISCAL_PROCESSED" } })
+          return
+        }
+
+        // SWAP: Get or create inventory for the sold token
         if (tx.tokenSoldAddress && tx.tokenSoldAmount && tx.tokenSoldPriceUSD) {
           const soldInventory =
             await prismaClient.onchainTokenInventory.findUnique({

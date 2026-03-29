@@ -6,6 +6,7 @@ import WorkoutModeTabs from "@/components/workouts/WorkoutModeTabs"
 import WorkoutList from "@/components/workouts/WorkoutList"
 import GeneralOverview from "@/components/workouts/GeneralOverview"
 import CardioWorkoutList from "@/components/workouts/cardio/CardioWorkoutList"
+import WorkoutTemplatePanel from "@/components/workouts/templates/WorkoutTemplatePanel"
 import { WorkoutType } from "@prisma/client"
 import FloatingActionButton from "@/components/ui/FloatingActionButton"
 
@@ -96,12 +97,15 @@ export default async function WorkoutsPage({
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Gimnasio</h1>
               <p className="text-gray-600 dark:text-gray-400 mt-2">Tus sesiones de pesas y ejercicios</p>
             </div>
-            <Link
-              href="/dashboard/workouts/progress"
-              className="px-4 py-2 border border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
-            >
-              Ver Progreso
-            </Link>
+            <div className="flex gap-2">
+              <WorkoutTemplatePanel workoutType="GYM" currentUserId={user.id} />
+              <Link
+                href="/dashboard/workouts/progress"
+                className="px-4 py-2 border border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
+              >
+                Ver Progreso
+              </Link>
+            </div>
           </div>
 
           <Suspense fallback={<div className="animate-pulse h-10 bg-gray-200 dark:bg-gray-700 rounded-lg" />}>
@@ -144,12 +148,15 @@ export default async function WorkoutsPage({
             <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{modeLabels[mode]}</h1>
             <p className="text-gray-600 dark:text-gray-400 mt-2">Tus sesiones de {modeLabels[mode].toLowerCase()}</p>
           </div>
-          <Link
-            href={`/dashboard/workouts/progress?mode=${mode}`}
-            className="px-4 py-2 border border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
-          >
-            Ver Progreso
-          </Link>
+          <div className="flex gap-2">
+            <WorkoutTemplatePanel workoutType={workoutType} currentUserId={user.id} />
+            <Link
+              href={`/dashboard/workouts/progress?mode=${mode}`}
+              className="px-4 py-2 border border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
+            >
+              Ver Progreso
+            </Link>
+          </div>
         </div>
 
         <Suspense fallback={<div className="animate-pulse h-10 bg-gray-200 dark:bg-gray-700 rounded-lg" />}>

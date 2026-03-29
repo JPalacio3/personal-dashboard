@@ -68,7 +68,11 @@ const exerciseCategoriesStructure: CatalogSeed[] = [
           { name: "Dominadas", slug: "pull-ups", description: "Dominadas con peso corporal", sortOrder: 2 },
           { name: "Remo con Barra", slug: "barbell-rows", description: "Remo inclinado con barra", sortOrder: 3 },
           { name: "Jalón al Pecho", slug: "lat-pulldown", description: "Jalón de dorsales en polea", sortOrder: 4 },
-          { name: "Remo en T", slug: "t-bar-row", description: "Remo en barra T", sortOrder: 5 }
+          { name: "Remo en T", slug: "t-bar-row", description: "Remo en barra T", sortOrder: 5 },
+          { name: "Jalón con Brazos Rectos", slug: "straight-arm-pulldown", description: "Jalón de dorsales con brazos rectos en polea", sortOrder: 6 },
+          { name: "Pullover", slug: "pullover", description: "Pullover con mancuerna o cable", sortOrder: 7 },
+          { name: "Remo Invertido", slug: "inverted-rows", description: "Remo invertido con peso corporal", sortOrder: 8 },
+          { name: "Jalón Alto", slug: "high-pulls", description: "Jalón alto con mancuernas o barra", sortOrder: 9 }
         ]
       },
       {
@@ -82,7 +86,9 @@ const exerciseCategoriesStructure: CatalogSeed[] = [
           { name: "Prensa de Piernas", slug: "leg-press", description: "Prensa de piernas en máquina", sortOrder: 2 },
           { name: "Zancadas", slug: "lunges", description: "Zancadas caminando o estáticas", sortOrder: 3 },
           { name: "Curl de Piernas", slug: "leg-curls", description: "Curl de isquiotibiales", sortOrder: 4 },
-          { name: "Elevación de Talones", slug: "calf-raises", description: "Elevación de talones de pie", sortOrder: 5 }
+          { name: "Elevación de Talones", slug: "calf-raises", description: "Elevación de talones de pie", sortOrder: 5 },
+          { name: "Empuje de Cadera", slug: "hip-thrust", description: "Hip thrust con barra o mancuerna", sortOrder: 6 },
+          { name: "Hiperextensión Inversa", slug: "reverse-hyperextension", description: "Hiperextensión inversa para glúteos y lumbar", sortOrder: 7 }
         ]
       },
       {
@@ -95,7 +101,10 @@ const exerciseCategoriesStructure: CatalogSeed[] = [
           { name: "Press Militar", slug: "overhead-press", description: "Press militar con barra", sortOrder: 1 },
           { name: "Elevaciones Laterales", slug: "lateral-raises", description: "Elevaciones laterales con mancuernas", sortOrder: 2 },
           { name: "Elevaciones Frontales", slug: "front-raises", description: "Elevaciones frontales con mancuernas", sortOrder: 3 },
-          { name: "Encogimientos", slug: "shrugs", description: "Encogimientos con barra o mancuernas", sortOrder: 4 }
+          { name: "Encogimientos", slug: "shrugs", description: "Encogimientos con barra o mancuernas", sortOrder: 4 },
+          { name: "Face Pulls", slug: "face-pulls", description: "Jalones a la cara con cuerda en polea", sortOrder: 5 },
+          { name: "Separación con Banda", slug: "band-pull-aparts", description: "Separación de banda elástica para deltoides posterior", sortOrder: 6 },
+          { name: "Rotación Externa", slug: "external-rotation", description: "Rotación externa de hombro con banda o mancuerna", sortOrder: 7 }
         ]
       },
       {
@@ -109,7 +118,8 @@ const exerciseCategoriesStructure: CatalogSeed[] = [
           { name: "Curl de Martillo", slug: "hammer-curls", description: "Curl con agarre neutro", sortOrder: 2 },
           { name: "Fondos de Tríceps", slug: "tricep-dips", description: "Fondos con peso corporal o lastre", sortOrder: 3 },
           { name: "Extensión sobre la Cabeza", slug: "overhead-extension", description: "Extensión de tríceps sobre la cabeza", sortOrder: 4 },
-          { name: "Press Francés", slug: "skull-crushers", description: "Extensión de tríceps acostado", sortOrder: 5 }
+          { name: "Press Francés", slug: "skull-crushers", description: "Extensión de tríceps acostado", sortOrder: 5 },
+          { name: "Patada de Tríceps", slug: "tricep-kickbacks", description: "Patada de tríceps con mancuerna", sortOrder: 6 }
         ]
       },
       {

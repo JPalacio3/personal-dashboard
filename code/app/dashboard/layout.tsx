@@ -13,6 +13,7 @@ export default async function DashboardLayout({
       <DashboardShell user={user}>
         {children}
       </DashboardShell>
+      <div id="radix-portal-root" />
     </div>
   )
 }

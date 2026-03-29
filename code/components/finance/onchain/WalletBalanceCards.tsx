@@ -244,7 +244,24 @@ function calculateWalletMetrics(
       continue
     }
 
-    // Normal flow: SWAP, HL trades, etc.
+    // Hyperliquid perpetual trades: track G/P but NOT costBasis
+    // (HL recycles the same capital across many trades, accumulating
+    //  costBasis would inflate "Invertido" to total traded volume)
+    if (tx.dataSource === "HYPERLIQUID") {
+      const gl = tx.fiscalEvent?.gainLossUSD ?? tx.closedPnl ?? 0
+      src.totalGainLossUSD += gl
+      src.totalGasUSD += tx.gasFeeUSD ?? 0
+      src.txCount++
+      if (tx.fiscalEvent || tx.closedPnl != null) {
+        if (gl >= 0) { src.wins++; src.sumWins += gl }
+        else { src.losses++; src.sumLosses += Math.abs(gl) }
+        if (gl > src.bestTradeUSD) src.bestTradeUSD = gl
+        if (gl < src.worstTradeUSD) src.worstTradeUSD = gl
+      }
+      continue
+    }
+
+    // Normal flow: on-chain SWAPs
     const gl = tx.fiscalEvent?.gainLossUSD ?? tx.closedPnl ?? 0
     src.totalGainLossUSD += gl
     src.totalCostBasisUSD += costBasis
@@ -333,10 +350,31 @@ function calculateWalletMetrics(
       currentValueUSD = hasPrice ? currentTotal : null
     }
 
-    // Use the larger of: inventory-based invested or tx-based cost basis
-    // Inventory covers tokens that went through fiscal processing
-    // Tx-based covers the time-filtered view
-    const totalInvestedUSD = Math.max(inventoryInvestedUSD, totalCostBasis)
+    // For HL wallets, calculate net deposited capital from COVALENT transfers
+    const hasHLSource = wb.sources.has("HYPERLIQUID")
+    let hlDepositedCapital = 0
+    if (hasHLSource) {
+      for (const tx of filtered) {
+        if (tx.walletId !== walletId || tx.dataSource !== "COVALENT") continue
+        if (tx.type === "TRANSFER_IN") {
+          hlDepositedCapital += (tx.tokenBoughtAmount ?? 0) * (tx.tokenBoughtPriceUSD ?? 0)
+        } else if (tx.type === "TRANSFER_OUT") {
+          hlDepositedCapital -= (tx.tokenSoldAmount ?? 0) * (tx.tokenSoldPriceUSD ?? 0)
+        }
+      }
+    }
+
+    // Determine totalInvestedUSD based on available data
+    let totalInvestedUSD: number
+    if (inventoryInvestedUSD > 0) {
+      // Inventory-based: tokens in hand × avg cost basis
+      totalInvestedUSD = inventoryInvestedUSD
+    } else if (hasHLSource) {
+      // HL wallets with no inventory: use net deposited capital
+      totalInvestedUSD = Math.max(0, hlDepositedCapital)
+    } else {
+      totalInvestedUSD = totalCostBasis
+    }
 
     return {
       walletId,

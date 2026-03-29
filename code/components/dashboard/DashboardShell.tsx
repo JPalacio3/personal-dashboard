@@ -33,7 +33,7 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
       {/* Main content area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header user={user} onMenuClick={openDrawer} />
-        <main className={`flex-1 overflow-y-auto ${isKeyboardVisible ? 'pb-2' : 'pb-20'} md:pb-0`}>
+        <main className={`flex-1 overflow-y-auto transition-[padding] duration-200 ${isKeyboardVisible ? 'pb-2' : 'pb-16'} md:pb-0`}>
           {children}
         </main>
       </div>
