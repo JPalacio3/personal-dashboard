@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from 'react'
-import { useForm, Controller, useFieldArray } from 'react-hook-form'
+import { useForm, Controller, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline'
@@ -98,6 +98,9 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
     },
   })
 
+  const difficulty = useWatch({ control: form.control, name: 'difficulty' })
+  const tags = useWatch({ control: form.control, name: 'tags' })
+
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: 'exercises',
@@ -138,7 +141,7 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
         <div>
           <Label>Dificultad</Label>
           <Select
-            value={form.watch('difficulty') || ''}
+            value={difficulty || ''}
             onValueChange={(val) => form.setValue('difficulty', val as "BEGINNER" | "INTERMEDIATE" | "ADVANCED", { shouldValidate: true })}
           >
             <SelectTrigger className="mt-1">
@@ -172,9 +175,9 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
           />
           <Button type="button" variant="outline" size="sm" onClick={addTag}>Agregar</Button>
         </div>
-        {form.watch('tags').length > 0 && (
+        {tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-2">
-            {form.watch('tags').map((tag, idx) => (
+            {tags.map((tag, idx) => (
               <span key={idx} className="px-2 py-0.5 text-xs rounded bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 flex items-center gap-1">
                 #{tag}
                 <button type="button" onClick={() => removeTag(tag)}>
@@ -257,26 +260,38 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
               </div>
 
               <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <Label className="text-xs">Sets</Label>
-                  <NativeNumberSelect
-                    value={form.watch(`exercises.${index}.sets`) || ""}
-                    onValueChange={(v) => form.setValue(`exercises.${index}.sets`, Number(v))}
-                    min={1}
-                    max={20}
-                    placeholder="-"
-                  />
-                </div>
-                <div>
-                  <Label className="text-xs">Reps</Label>
-                  <NativeNumberSelect
-                    value={form.watch(`exercises.${index}.reps`) || ""}
-                    onValueChange={(v) => form.setValue(`exercises.${index}.reps`, Number(v))}
-                    min={1}
-                    max={30}
-                    placeholder="-"
-                  />
-                </div>
+                <Controller
+                  name={`exercises.${index}.sets`}
+                  control={form.control}
+                  render={({ field: f }) => (
+                    <div>
+                      <Label className="text-xs">Sets</Label>
+                      <NativeNumberSelect
+                        value={f.value || ""}
+                        onValueChange={(v) => f.onChange(Number(v))}
+                        min={1}
+                        max={20}
+                        placeholder="-"
+                      />
+                    </div>
+                  )}
+                />
+                <Controller
+                  name={`exercises.${index}.reps`}
+                  control={form.control}
+                  render={({ field: f }) => (
+                    <div>
+                      <Label className="text-xs">Reps</Label>
+                      <NativeNumberSelect
+                        value={f.value || ""}
+                        onValueChange={(v) => f.onChange(Number(v))}
+                        min={1}
+                        max={30}
+                        placeholder="-"
+                      />
+                    </div>
+                  )}
+                />
                 <div>
                   <Label className="text-xs">Peso</Label>
                   <div className="flex gap-1">

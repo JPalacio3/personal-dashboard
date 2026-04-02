@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { XMarkIcon } from '@heroicons/react/24/outline'
@@ -121,6 +121,11 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
     form.setValue('tags', form.getValues('tags').filter(t => t !== tag))
   }
 
+  const difficulty = useWatch({ control: form.control, name: 'difficulty' })
+  const tags = useWatch({ control: form.control, name: 'tags' })
+  const poolSize = useWatch({ control: form.control, name: 'cardioTarget.poolSize' })
+  const strokeType = useWatch({ control: form.control, name: 'cardioTarget.strokeType' })
+
   const distanceUnit = workoutType === "SWIMMING" ? "metros" : "km"
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -148,7 +153,7 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
         <div>
           <Label>Dificultad</Label>
           <Select
-            value={form.watch('difficulty') || ''}
+            value={difficulty || ''}
             onValueChange={(val) => form.setValue('difficulty', val as "BEGINNER" | "INTERMEDIATE" | "ADVANCED", { shouldValidate: true })}
           >
             <SelectTrigger className="mt-1">
@@ -182,9 +187,9 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
           />
           <Button type="button" variant="outline" size="sm" onClick={addTag}>Agregar</Button>
         </div>
-        {form.watch('tags').length > 0 && (
+        {tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-2">
-            {form.watch('tags').map((tag, idx) => (
+            {tags.map((tag, idx) => (
               <span key={idx} className="px-2 py-0.5 text-xs rounded bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 flex items-center gap-1">
                 #{tag}
                 <button type="button" onClick={() => removeTag(tag)}>
@@ -256,7 +261,7 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
             <div>
               <Label className="text-xs">Piscina (m)</Label>
               <Select
-                value={String(form.watch('cardioTarget.poolSize') || '')}
+                value={String(poolSize || '')}
                 onValueChange={(val) => form.setValue('cardioTarget.poolSize', Number(val))}
               >
                 <SelectTrigger className="mt-0.5">
@@ -271,7 +276,7 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
             <div className="col-span-2">
               <Label className="text-xs">Estilo</Label>
               <Select
-                value={form.watch('cardioTarget.strokeType') || ''}
+                value={strokeType || ''}
                 onValueChange={(val) => form.setValue('cardioTarget.strokeType', val as "FREESTYLE" | "BACKSTROKE" | "BREASTSTROKE" | "BUTTERFLY" | "MIXED")}
               >
                 <SelectTrigger className="mt-0.5">
