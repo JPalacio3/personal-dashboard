@@ -39,6 +39,7 @@ interface Template {
     sets: number
     reps: number
     weight: number | null
+    weightUnit?: string
     notes: string | null
     sortOrder: number
   }>
@@ -260,7 +261,7 @@ export default function WorkoutTemplatePanel({ workoutType, currentUserId }: Wor
 
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="left-0 top-0 translate-x-0 translate-y-0 w-full h-[100dvh] max-h-[100dvh] rounded-none p-4 sm:left-[50%] sm:top-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:w-full sm:max-w-lg sm:h-auto sm:max-h-[90vh] sm:rounded-lg sm:p-6 overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editingTemplate ? 'Editar Template' : 'Crear Template'} — {typeLabels[workoutType]}
@@ -281,7 +282,10 @@ export default function WorkoutTemplatePanel({ workoutType, currentUserId }: Wor
                 difficulty: editingTemplate.difficulty,
                 isPublic: editingTemplate.isPublic,
                 tags: editingTemplate.tags,
-                exercises: editingTemplate.exercises,
+                exercises: editingTemplate.exercises.map(ex => ({
+                  ...ex,
+                  weightUnit: ex.weightUnit || "kg",
+                })),
               } : undefined}
               onSubmit={handleGymSubmit}
               onCancel={() => setDialogOpen(false)}

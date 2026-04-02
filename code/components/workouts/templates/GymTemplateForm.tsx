@@ -17,6 +17,7 @@ import {
   SelectItem,
 } from '@/components/ui/select'
 import SmartCombobox from '@/components/catalog/SmartCombobox'
+import NativeNumberSelect from '@/components/ui/native-number-select'
 
 const exerciseSchema = z.object({
   exerciseTypeId: z.string().nullable(),
@@ -25,6 +26,7 @@ const exerciseSchema = z.object({
   sets: z.number().int().min(1).max(20),
   reps: z.number().int().min(1).max(100),
   weight: z.number().min(0).nullable(),
+  weightUnit: z.enum(["kg", "lbs"]).default("kg"),
   notes: z.string().max(200).nullable(),
   sortOrder: z.number().int().min(0).default(0),
 })
@@ -54,6 +56,7 @@ interface GymTemplateFormProps {
       sets: number
       reps: number
       weight: number | null
+      weightUnit?: string
       notes: string | null
       sortOrder: number
     }>
@@ -69,7 +72,13 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
   const form = useForm<GymTemplateFormData>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(gymTemplateSchema) as any,
-    defaultValues: initialData ?? {
+    defaultValues: initialData ? {
+      ...initialData,
+      exercises: initialData.exercises.map(ex => ({
+        ...ex,
+        weightUnit: (ex.weightUnit as "kg" | "lbs") || "kg",
+      })),
+    } : {
       name: '',
       description: null,
       difficulty: null,
@@ -82,6 +91,7 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
         sets: 3,
         reps: 10,
         weight: null,
+        weightUnit: "kg" as const,
         notes: null,
         sortOrder: 0,
       }],
@@ -186,7 +196,7 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
             size="sm"
             onClick={() => append({
               exerciseTypeId: null, muscleGroupId: null, equipmentId: null,
-              sets: 3, reps: 10, weight: null, notes: null, sortOrder: fields.length,
+              sets: 3, reps: 10, weight: null, weightUnit: "kg", notes: null, sortOrder: fields.length,
             })}
             className="text-blue-600 dark:text-blue-400"
           >
@@ -199,7 +209,7 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
           <p className="text-sm text-red-600 mb-2">{form.formState.errors.exercises.root.message}</p>
         )}
 
-        <div className="space-y-3 max-h-[40vh] overflow-y-auto">
+        <div className="space-y-3">
           {fields.map((field, index) => (
             <div key={field.id} className="border border-gray-200 dark:border-gray-700 rounded-md p-3 space-y-2">
               <div className="flex justify-between items-center">
@@ -249,28 +259,50 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <Label className="text-xs">Sets</Label>
-                  <Input
-                    {...form.register(`exercises.${index}.sets`, { valueAsNumber: true })}
-                    type="number"
-                    className="mt-0.5"
+                  <NativeNumberSelect
+                    value={form.watch(`exercises.${index}.sets`) || ""}
+                    onValueChange={(v) => form.setValue(`exercises.${index}.sets`, Number(v))}
+                    min={1}
+                    max={20}
+                    placeholder="-"
                   />
                 </div>
                 <div>
                   <Label className="text-xs">Reps</Label>
-                  <Input
-                    {...form.register(`exercises.${index}.reps`, { valueAsNumber: true })}
-                    type="number"
-                    className="mt-0.5"
+                  <NativeNumberSelect
+                    value={form.watch(`exercises.${index}.reps`) || ""}
+                    onValueChange={(v) => form.setValue(`exercises.${index}.reps`, Number(v))}
+                    min={1}
+                    max={30}
+                    placeholder="-"
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">Peso (kg)</Label>
-                  <Input
-                    {...form.register(`exercises.${index}.weight`, { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v) })}
-                    type="number"
-                    step="0.5"
-                    className="mt-0.5"
-                  />
+                  <Label className="text-xs">Peso</Label>
+                  <div className="flex gap-1">
+                    <Input
+                      {...form.register(`exercises.${index}.weight`, { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v) })}
+                      type="number"
+                      step="0.5"
+                      className="flex-1 min-w-0 h-8 text-sm"
+                      placeholder="0"
+                    />
+                    <Controller
+                      name={`exercises.${index}.weightUnit`}
+                      control={form.control}
+                      render={({ field: f }) => (
+                        <Select value={f.value || "kg"} onValueChange={f.onChange}>
+                          <SelectTrigger className="h-8 text-sm w-[60px] shrink-0">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="kg">kg</SelectItem>
+                            <SelectItem value="lbs">lbs</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
                 </div>
               </div>
             </div>

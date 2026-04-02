@@ -267,6 +267,7 @@ model WorkoutTemplateExercise {
   sets       Int
   reps       Int
   weight     Float?
+  weightUnit String  @default("kg") @map("weight_unit")
   notes      String?
   sortOrder  Int     @default(0) // Order in template
   createdAt  DateTime @default(now())

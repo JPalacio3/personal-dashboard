@@ -158,6 +158,7 @@ export async function createWorkoutTemplate(
           sets: ex.sets,
           reps: ex.reps,
           weight: ex.weight || null,
+          weightUnit: ex.weightUnit || "kg",
           notes: ex.notes || null,
           sortOrder: ex.sortOrder ?? index
         }))
@@ -266,6 +267,7 @@ export async function updateWorkoutTemplate(
             sets: ex.sets,
             reps: ex.reps,
             weight: ex.weight || null,
+            weightUnit: ex.weightUnit || "kg",
             notes: ex.notes || null,
             sortOrder: ex.sortOrder ?? index
           }))
@@ -403,6 +405,7 @@ export async function loadWorkoutTemplate(id: string, userId: string) {
         sets: ex.sets,
         reps: ex.reps,
         weight: ex.weight,
+        weightUnit: ex.weightUnit,
         notes: ex.notes
       }))
     }
