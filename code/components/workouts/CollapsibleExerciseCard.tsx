@@ -13,7 +13,7 @@ import {
 import SmartCombobox from "@/components/catalog/SmartCombobox"
 import ExerciseHistory from "@/components/workouts/ExerciseHistory"
 import NativeNumberSelect from "@/components/ui/native-number-select"
-import { Input } from "@/components/ui/input"
+import WeightSelect from "@/components/ui/weight-select"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import {
@@ -357,14 +357,10 @@ export default function CollapsibleExerciseCard({
             <div className="max-w-[200px]">
               <Label className="text-xs text-gray-600 dark:text-gray-400">Peso <HelpTooltip text="Peso usado en kg o lbs. Dejalo vacio para ejercicios con peso corporal." /></Label>
               <div className="flex gap-1">
-                <Input
-                  type="number"
-                  {...form.register(`exercises.${index}.weight`, {
-                    setValueAs: (v) => v === '' ? null : Number(v)
-                  })}
-                  min="0"
-                  step="0.5"
-                  className="flex-1 min-w-0 h-8 text-sm"
+                <WeightSelect
+                  value={weight}
+                  onValueChange={(v) => form.setValue(`exercises.${index}.weight`, v)}
+                  unit={weightUnit as "kg" | "lbs"}
                 />
                 <Select
                   value={weightUnit}
@@ -416,21 +412,15 @@ export default function CollapsibleExerciseCard({
                     max={30}
                     triggerClassName="h-7"
                   />
-                  <Input
-                    type="number"
-                    value={detail.weight ?? ""}
-                    onChange={(e) => {
+                  <WeightSelect
+                    value={detail.weight ?? null}
+                    onValueChange={(v) => {
                       const updated = [...setDetails]
-                      updated[setIdx] = {
-                        ...updated[setIdx],
-                        weight: e.target.value === "" ? null : Number(e.target.value),
-                      }
+                      updated[setIdx] = { ...updated[setIdx], weight: v }
                       form.setValue(`exercises.${index}.setDetails`, updated)
                     }}
-                    min="0"
-                    step="0.5"
-                    placeholder="0"
-                    className="h-7 px-1.5 text-sm"
+                    unit={weightUnit as "kg" | "lbs"}
+                    triggerClassName="h-7"
                   />
                   <button
                     type="button"

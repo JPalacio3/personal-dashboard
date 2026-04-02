@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
+import NativeNumberSelect from "@/components/ui/native-number-select"
 
 const CARD_COLORS = [
   { value: "#3B82F6", label: "Azul" },
@@ -156,30 +157,28 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Dia de Corte (1-31) * <HelpTooltip text="Dia del mes en que se cierra tu periodo de facturacion. Aparece en tu estado de cuenta." /></Label>
-            <Input
-              type="number"
-              value={cutoffDay}
-              onChange={(e) => setCutoffDay(e.target.value)}
-              required
-              min="1"
-              max="31"
-              className="mt-1"
-              placeholder="15"
-            />
+            <Label>Dia de Corte * <HelpTooltip text="Dia del mes en que se cierra tu periodo de facturacion. Aparece en tu estado de cuenta." /></Label>
+            <div className="mt-1">
+              <NativeNumberSelect
+                value={cutoffDay}
+                onValueChange={(v) => setCutoffDay(v)}
+                min={1}
+                max={31}
+                placeholder="Dia"
+              />
+            </div>
           </div>
           <div>
-            <Label>Dia de Pago (1-31) * <HelpTooltip text="Fecha limite para pagar sin generar intereses. Generalmente 15-20 dias despues del corte." /></Label>
-            <Input
-              type="number"
-              value={paymentDay}
-              onChange={(e) => setPaymentDay(e.target.value)}
-              required
-              min="1"
-              max="31"
-              className="mt-1"
-              placeholder="5"
-            />
+            <Label>Dia de Pago * <HelpTooltip text="Fecha limite para pagar sin generar intereses. Generalmente 15-20 dias despues del corte." /></Label>
+            <div className="mt-1">
+              <NativeNumberSelect
+                value={paymentDay}
+                onValueChange={(v) => setPaymentDay(v)}
+                min={1}
+                max={31}
+                placeholder="Dia"
+              />
+            </div>
           </div>
         </div>
 
