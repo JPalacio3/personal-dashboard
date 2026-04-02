@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/select'
 import SmartCombobox from '@/components/catalog/SmartCombobox'
 import NativeNumberSelect from '@/components/ui/native-number-select'
+import WeightSelect from '@/components/ui/weight-select'
 
 const exerciseSchema = z.object({
   exerciseTypeId: z.string().nullable(),
@@ -100,6 +101,7 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
 
   const difficulty = useWatch({ control: form.control, name: 'difficulty' })
   const tags = useWatch({ control: form.control, name: 'tags' })
+  const watchedExercises = useWatch({ control: form.control, name: 'exercises' })
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -292,33 +294,40 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
                     </div>
                   )}
                 />
-                <div>
-                  <Label className="text-xs">Peso</Label>
-                  <div className="flex gap-1">
-                    <Input
-                      {...form.register(`exercises.${index}.weight`, { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v) })}
-                      type="number"
-                      step="0.5"
-                      className="flex-1 min-w-0 h-8 text-sm"
-                      placeholder="0"
-                    />
-                    <Controller
-                      name={`exercises.${index}.weightUnit`}
-                      control={form.control}
-                      render={({ field: f }) => (
-                        <Select value={f.value || "kg"} onValueChange={f.onChange}>
-                          <SelectTrigger className="h-8 text-sm w-[60px] shrink-0">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="kg">kg</SelectItem>
-                            <SelectItem value="lbs">lbs</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      )}
-                    />
-                  </div>
-                </div>
+                <Controller
+                  name={`exercises.${index}.weight`}
+                  control={form.control}
+                  render={({ field: wf }) => {
+                    const unitValue = watchedExercises?.[index]?.weightUnit || "kg"
+                    return (
+                      <div>
+                        <Label className="text-xs">Peso</Label>
+                        <div className="flex gap-1">
+                          <WeightSelect
+                            value={wf.value}
+                            onValueChange={(v) => wf.onChange(v)}
+                            unit={unitValue as "kg" | "lbs"}
+                          />
+                          <Controller
+                            name={`exercises.${index}.weightUnit`}
+                            control={form.control}
+                            render={({ field: uf }) => (
+                              <Select value={uf.value || "kg"} onValueChange={uf.onChange}>
+                                <SelectTrigger className="h-8 text-sm w-[60px] shrink-0">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="kg">kg</SelectItem>
+                                  <SelectItem value="lbs">lbs</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            )}
+                          />
+                        </div>
+                      </div>
+                    )
+                  }}
+                />
               </div>
             </div>
           ))}
