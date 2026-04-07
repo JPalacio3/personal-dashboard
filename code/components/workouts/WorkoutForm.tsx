@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
 import { useKeyboardVisible } from "@/lib/hooks/useKeyboardVisible"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
 
 // Zod Schemas
 const setDetailSchema = z.object({
@@ -114,6 +116,9 @@ export default function WorkoutForm({ workout, onCancel }: WorkoutFormProps) {
       })) || [{ ...emptyExercise }]
     }
   })
+
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(form.formState.isDirty)
 
   const { fields, append, remove, swap, insert, replace } = useFieldArray({
     control: form.control,
@@ -409,7 +414,7 @@ export default function WorkoutForm({ workout, onCancel }: WorkoutFormProps) {
         {/* Submit */}
         <div className="flex justify-end space-x-3">
           {onCancel && (
-            <Button type="button" variant="outline" onClick={onCancel}>
+            <Button type="button" variant="outline" onClick={() => requestNavigation(onCancel)}>
               Cancelar
             </Button>
           )}
@@ -439,7 +444,13 @@ export default function WorkoutForm({ workout, onCancel }: WorkoutFormProps) {
             <PlusIcon className="h-8 w-8 sm:h-9 sm:w-9 stroke-[2.5]" />
           </button>
         )}
+
+        <UnsavedChangesDialog
+          open={showDialog}
+          onConfirm={confirmNavigation}
+          onCancel={cancelNavigation}
+        />
       </form>
-    </Form> // Cerramos Form al final
+    </Form>
   )
 }

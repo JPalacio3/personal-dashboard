@@ -11,6 +11,9 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
+import NativeNumberSelect from "@/components/ui/native-number-select"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
 import CardioTemplateSelector, { type CardioTemplateData } from "@/components/workouts/templates/CardioTemplateSelector"
 
 const runningFormSchema = z.object({
@@ -66,6 +69,9 @@ export default function RunningForm({ workout }: RunningFormProps) {
       avgHeartRate: workout?.cardioSession?.avgHeartRate || undefined,
     },
   })
+
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(form.formState.isDirty)
 
   const onSubmit = async (data: RunningFormData) => {
     setLoading(true)
@@ -156,12 +162,14 @@ export default function RunningForm({ workout }: RunningFormProps) {
           </div>
           <div>
             <Label>Duracion (min) <HelpTooltip text="Tiempo total de carrera en minutos. Rango recomendado: 20-120 min." /></Label>
-            <Input
-              type="number"
-              {...form.register("duration", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="1"
+            <NativeNumberSelect
+              value={form.watch("duration") ?? ""}
+              onValueChange={(v) => form.setValue("duration", Number(v), { shouldDirty: true })}
+              min={5}
+              max={180}
+              step={5}
+              placeholder="min"
               className="mt-1"
-              placeholder="30"
             />
           </div>
         </div>
@@ -198,35 +206,40 @@ export default function RunningForm({ workout }: RunningFormProps) {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label>Desnivel (m) <HelpTooltip text="Metros de elevacion ganados durante la ruta. Util para carreras en montaña o terreno inclinado." /></Label>
-            <Input
-              type="number"
-              {...form.register("elevationGain", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="0"
+            <NativeNumberSelect
+              value={form.watch("elevationGain") ?? ""}
+              onValueChange={(v) => form.setValue("elevationGain", Number(v), { shouldDirty: true })}
+              min={0}
+              max={2000}
+              step={25}
+              placeholder="m"
               className="mt-1"
-              placeholder="120"
             />
           </div>
           <div>
             <Label>FC Promedio (bpm) <HelpTooltip text="Frecuencia cardiaca promedio. Rango tipico: 130-175 bpm dependiendo de la intensidad." /></Label>
-            <Input
-              type="number"
-              {...form.register("avgHeartRate", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="30"
-              max="250"
+            <NativeNumberSelect
+              value={form.watch("avgHeartRate") ?? ""}
+              onValueChange={(v) => form.setValue("avgHeartRate", Number(v), { shouldDirty: true })}
+              min={60}
+              max={220}
+              step={5}
+              placeholder="bpm"
               className="mt-1"
-              placeholder="155"
             />
           </div>
         </div>
 
         <div>
           <Label>Calorias (kcal) <HelpTooltip text="Estimacion de calorias quemadas. Rango tipico: 300-800 kcal dependiendo de distancia e intensidad." /></Label>
-          <Input
-            type="number"
-            {...form.register("caloriesBurned", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-            min="0"
+          <NativeNumberSelect
+            value={form.watch("caloriesBurned") ?? ""}
+            onValueChange={(v) => form.setValue("caloriesBurned", Number(v), { shouldDirty: true })}
+            min={50}
+            max={2000}
+            step={25}
+            placeholder="kcal"
             className="mt-1"
-            placeholder="400"
           />
         </div>
       </div>
@@ -243,13 +256,19 @@ export default function RunningForm({ workout }: RunningFormProps) {
       </div>
 
       <div className="flex justify-end space-x-3">
-        <Button type="button" variant="outline" onClick={() => router.back()}>
+        <Button type="button" variant="outline" onClick={() => requestNavigation(() => router.back())}>
           Cancelar
         </Button>
         <Button type="submit" disabled={loading}>
           {loading ? "Guardando..." : isEditing ? "Actualizar" : "Crear Sesion"}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

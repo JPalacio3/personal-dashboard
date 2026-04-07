@@ -18,6 +18,9 @@ import {
   SelectItem,
 } from "@/components/ui/select"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
+import NativeNumberSelect from "@/components/ui/native-number-select"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
 import CardioTemplateSelector, { type CardioTemplateData } from "@/components/workouts/templates/CardioTemplateSelector"
 
 const swimmingFormSchema = z.object({
@@ -84,6 +87,9 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
       avgHeartRate: workout?.cardioSession?.avgHeartRate || undefined,
     },
   })
+
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(form.formState.isDirty)
 
   const onSubmit = async (data: SwimmingFormData) => {
     setLoading(true)
@@ -176,12 +182,14 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
           </div>
           <div>
             <Label>Duracion (min) <HelpTooltip text="Tiempo total en la alberca en minutos. Rango recomendado: 30-60 min." /></Label>
-            <Input
-              type="number"
-              {...form.register("duration", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="1"
+            <NativeNumberSelect
+              value={form.watch("duration") ?? ""}
+              onValueChange={(v) => form.setValue("duration", Number(v), { shouldDirty: true })}
+              min={5}
+              max={120}
+              step={5}
+              placeholder="min"
               className="mt-1"
-              placeholder="45"
             />
           </div>
         </div>
@@ -193,23 +201,25 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label>Distancia (m) <HelpTooltip text="Distancia total nadada en metros. Rango tipico: 500-3000 m por sesion." /></Label>
-            <Input
-              type="number"
-              {...form.register("distance", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="0"
-              step="25"
+            <NativeNumberSelect
+              value={form.watch("distance") ?? ""}
+              onValueChange={(v) => form.setValue("distance", Number(v), { shouldDirty: true })}
+              min={50}
+              max={5000}
+              step={50}
+              placeholder="m"
               className="mt-1"
-              placeholder="1000"
             />
           </div>
           <div>
             <Label>Vueltas <HelpTooltip text="Numero de largos completados. Se calcula automaticamente si sabes la distancia y el tamaño de la alberca." /></Label>
-            <Input
-              type="number"
-              {...form.register("laps", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="1"
+            <NativeNumberSelect
+              value={form.watch("laps") ?? ""}
+              onValueChange={(v) => form.setValue("laps", Number(v), { shouldDirty: true })}
+              min={1}
+              max={100}
+              placeholder="largos"
               className="mt-1"
-              placeholder="40"
             />
           </div>
         </div>
@@ -251,23 +261,26 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label>FC Promedio (bpm) <HelpTooltip text="Frecuencia cardiaca promedio durante la sesion. Rango tipico: 120-170 bpm dependiendo de la intensidad." /></Label>
-            <Input
-              type="number"
-              {...form.register("avgHeartRate", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="30"
-              max="250"
+            <NativeNumberSelect
+              value={form.watch("avgHeartRate") ?? ""}
+              onValueChange={(v) => form.setValue("avgHeartRate", Number(v), { shouldDirty: true })}
+              min={60}
+              max={220}
+              step={5}
+              placeholder="bpm"
               className="mt-1"
-              placeholder="140"
             />
           </div>
           <div>
             <Label>Calorias (kcal) <HelpTooltip text="Estimacion de calorias quemadas. Rango tipico en natacion: 300-700 kcal por hora." /></Label>
-            <Input
-              type="number"
-              {...form.register("caloriesBurned", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="0"
+            <NativeNumberSelect
+              value={form.watch("caloriesBurned") ?? ""}
+              onValueChange={(v) => form.setValue("caloriesBurned", Number(v), { shouldDirty: true })}
+              min={50}
+              max={2000}
+              step={25}
+              placeholder="kcal"
               className="mt-1"
-              placeholder="350"
             />
           </div>
         </div>
@@ -285,13 +298,19 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
       </div>
 
       <div className="flex justify-end space-x-3">
-        <Button type="button" variant="outline" onClick={() => router.back()}>
+        <Button type="button" variant="outline" onClick={() => requestNavigation(() => router.back())}>
           Cancelar
         </Button>
         <Button type="submit" disabled={loading}>
           {loading ? "Guardando..." : isEditing ? "Actualizar" : "Crear Sesion"}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

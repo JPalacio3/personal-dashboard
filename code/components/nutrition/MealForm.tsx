@@ -22,6 +22,8 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
 
 // Zod Schemas
 const foodItemSchema = z.object({
@@ -104,6 +106,9 @@ export default function MealForm({ meal }: MealFormProps) {
       })) || [{ ...emptyFoodItem }],
     },
   })
+
+  const { showDialog, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(form.formState.isDirty)
 
   const { fields, append, remove, swap, insert } = useFieldArray({
     control: form.control,
@@ -331,6 +336,12 @@ export default function MealForm({ meal }: MealFormProps) {
           {loading ? "Guardando..." : meal ? "Actualizar Comida" : "Crear Comida"}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
 
       {/* Floating Action Button */}
       {!isKeyboardVisible && (

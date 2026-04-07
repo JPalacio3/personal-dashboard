@@ -19,6 +19,8 @@ import {
 import SmartCombobox from '@/components/catalog/SmartCombobox'
 import NativeNumberSelect from '@/components/ui/native-number-select'
 import WeightSelect from '@/components/ui/weight-select'
+import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog'
+import { useUnsavedChanges } from '@/lib/hooks/useUnsavedChanges'
 
 const exerciseSchema = z.object({
   exerciseTypeId: z.string().nullable(),
@@ -98,6 +100,9 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
       }],
     },
   })
+
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(form.formState.isDirty)
 
   const difficulty = useWatch({ control: form.control, name: 'difficulty' })
   const tags = useWatch({ control: form.control, name: 'tags' })
@@ -336,11 +341,17 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
 
       {/* Actions */}
       <div className="flex justify-end gap-2 pt-2">
-        <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
+        <Button type="button" variant="outline" onClick={() => requestNavigation(onCancel)}>Cancelar</Button>
         <Button type="submit" disabled={loading}>
           {loading ? 'Guardando...' : initialData ? 'Actualizar' : 'Crear'}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

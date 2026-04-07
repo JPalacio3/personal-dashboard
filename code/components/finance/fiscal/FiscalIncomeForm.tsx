@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { createFiscalIncome, updateFiscalIncome } from "@/app/dashboard/finance/fiscal/actions"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
 import type { TaxRegime } from "@prisma/client"
 
 const REGIME_LABELS: Record<string, string> = {
@@ -33,6 +35,9 @@ interface FiscalIncomeFormProps {
 export default function FiscalIncomeForm({ activeRegimes, editingIncome, onClose }: FiscalIncomeFormProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -80,7 +85,7 @@ export default function FiscalIncomeForm({ activeRegimes, editingIncome, onClose
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="space-y-4">
         <input type="hidden" name="source" value="MANUAL" />
 
         {/* Régimen */}
@@ -228,7 +233,7 @@ export default function FiscalIncomeForm({ activeRegimes, editingIncome, onClose
         <div className="flex gap-3 pt-2">
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => requestNavigation(onClose)}
             className="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-medium py-2 px-4 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
           >
             Cancelar
@@ -241,6 +246,12 @@ export default function FiscalIncomeForm({ activeRegimes, editingIncome, onClose
             {loading ? "Guardando..." : editingIncome ? "Actualizar" : "Agregar Ingreso"}
           </button>
         </div>
+
+        <UnsavedChangesDialog
+          open={showDialog}
+          onConfirm={confirmNavigation}
+          onCancel={cancelNavigation}
+        />
       </form>
     </div>
   )

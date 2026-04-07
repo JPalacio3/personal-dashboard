@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
 import NativeNumberSelect from "@/components/ui/native-number-select"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
 
 const CARD_COLORS = [
   { value: "#3B82F6", label: "Azul" },
@@ -52,6 +54,10 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
   const [color, setColor] = useState(card?.color || "#3B82F6")
 
   const isEditing = !!card
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
+  const markChanged = () => setHasChanges(true)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -104,7 +110,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
           <Input
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => { setName(e.target.value); markChanged() }}
             required
             maxLength={100}
             className="mt-1"
@@ -118,7 +124,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
             <Input
               type="number"
               value={creditLimit}
-              onChange={(e) => setCreditLimit(e.target.value)}
+              onChange={(e) => { setCreditLimit(e.target.value); markChanged() }}
               required
               min="0"
               step="0.01"
@@ -131,7 +137,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
             <Input
               type="number"
               value={currentBalance}
-              onChange={(e) => setCurrentBalance(e.target.value)}
+              onChange={(e) => { setCurrentBalance(e.target.value); markChanged() }}
               min="0"
               step="0.01"
               className="mt-1"
@@ -145,7 +151,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
           <Input
             type="number"
             value={annualInterestRate}
-            onChange={(e) => setAnnualInterestRate(e.target.value)}
+            onChange={(e) => { setAnnualInterestRate(e.target.value); markChanged() }}
             required
             min="0"
             max="100"
@@ -161,7 +167,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
             <div className="mt-1">
               <NativeNumberSelect
                 value={cutoffDay}
-                onValueChange={(v) => setCutoffDay(v)}
+                onValueChange={(v) => { setCutoffDay(v); markChanged() }}
                 min={1}
                 max={31}
                 placeholder="Dia"
@@ -173,7 +179,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
             <div className="mt-1">
               <NativeNumberSelect
                 value={paymentDay}
-                onValueChange={(v) => setPaymentDay(v)}
+                onValueChange={(v) => { setPaymentDay(v); markChanged() }}
                 min={1}
                 max={31}
                 placeholder="Dia"
@@ -189,7 +195,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
               <button
                 key={c.value}
                 type="button"
-                onClick={() => setColor(c.value)}
+                onClick={() => { setColor(c.value); markChanged() }}
                 className={`w-8 h-8 rounded-full border-2 transition-all ${
                   color === c.value ? "border-gray-900 dark:border-white scale-110" : "border-transparent"
                 }`}
@@ -203,7 +209,7 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
 
       <div className="flex justify-end space-x-3">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={() => requestNavigation(onCancel)}>
             Cancelar
           </Button>
         )}
@@ -211,6 +217,12 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
           {loading ? "Guardando..." : isEditing ? "Actualizar Tarjeta" : "Crear Tarjeta"}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
 
       {!isKeyboardVisible && (
         <button

@@ -16,6 +16,9 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/select'
+import NativeNumberSelect from '@/components/ui/native-number-select'
+import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog'
+import { useUnsavedChanges } from '@/lib/hooks/useUnsavedChanges'
 
 const cardioTargetSchema = z.object({
   duration: z.number().int().min(1).max(600).nullable().optional(),
@@ -121,10 +124,18 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
     form.setValue('tags', form.getValues('tags').filter(t => t !== tag))
   }
 
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(form.formState.isDirty)
+
   const difficulty = useWatch({ control: form.control, name: 'difficulty' })
   const tags = useWatch({ control: form.control, name: 'tags' })
   const poolSize = useWatch({ control: form.control, name: 'cardioTarget.poolSize' })
   const strokeType = useWatch({ control: form.control, name: 'cardioTarget.strokeType' })
+  const ctDuration = useWatch({ control: form.control, name: 'cardioTarget.duration' })
+  const ctCalories = useWatch({ control: form.control, name: 'cardioTarget.caloriesBurned' })
+  const ctHeartRate = useWatch({ control: form.control, name: 'cardioTarget.avgHeartRate' })
+  const ctLaps = useWatch({ control: form.control, name: 'cardioTarget.laps' })
+  const ctElevation = useWatch({ control: form.control, name: 'cardioTarget.elevationGain' })
 
   const distanceUnit = workoutType === "SWIMMING" ? "metros" : "km"
 
@@ -209,10 +220,13 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label className="text-xs">Duracion (min)</Label>
-            <Input
-              {...form.register('cardioTarget.duration', { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v) })}
-              type="number"
-              placeholder="0"
+            <NativeNumberSelect
+              value={ctDuration ?? ""}
+              onValueChange={(v) => form.setValue('cardioTarget.duration', Number(v), { shouldDirty: true })}
+              min={5}
+              max={180}
+              step={5}
+              placeholder="min"
               className="mt-0.5"
             />
           </div>
@@ -228,19 +242,25 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
           </div>
           <div>
             <Label className="text-xs">Calorias objetivo</Label>
-            <Input
-              {...form.register('cardioTarget.caloriesBurned', { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v) })}
-              type="number"
-              placeholder="0"
+            <NativeNumberSelect
+              value={ctCalories ?? ""}
+              onValueChange={(v) => form.setValue('cardioTarget.caloriesBurned', Number(v), { shouldDirty: true })}
+              min={50}
+              max={2000}
+              step={25}
+              placeholder="kcal"
               className="mt-0.5"
             />
           </div>
           <div>
             <Label className="text-xs">FC promedio (bpm)</Label>
-            <Input
-              {...form.register('cardioTarget.avgHeartRate', { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v) })}
-              type="number"
-              placeholder="0"
+            <NativeNumberSelect
+              value={ctHeartRate ?? ""}
+              onValueChange={(v) => form.setValue('cardioTarget.avgHeartRate', Number(v), { shouldDirty: true })}
+              min={60}
+              max={220}
+              step={5}
+              placeholder="bpm"
               className="mt-0.5"
             />
           </div>
@@ -251,10 +271,12 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
           <div className="grid grid-cols-2 gap-3 mt-3">
             <div>
               <Label className="text-xs">Largos</Label>
-              <Input
-                {...form.register('cardioTarget.laps', { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v) })}
-                type="number"
-                placeholder="0"
+              <NativeNumberSelect
+                value={ctLaps ?? ""}
+                onValueChange={(v) => form.setValue('cardioTarget.laps', Number(v), { shouldDirty: true })}
+                min={1}
+                max={100}
+                placeholder="largos"
                 className="mt-0.5"
               />
             </div>
@@ -307,10 +329,13 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
             </div>
             <div>
               <Label className="text-xs">Desnivel (m)</Label>
-              <Input
-                {...form.register('cardioTarget.elevationGain', { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v) })}
-                type="number"
-                placeholder="0"
+              <NativeNumberSelect
+                value={ctElevation ?? ""}
+                onValueChange={(v) => form.setValue('cardioTarget.elevationGain', Number(v), { shouldDirty: true })}
+                min={0}
+                max={2000}
+                step={25}
+                placeholder="m"
                 className="mt-0.5"
               />
             </div>
@@ -342,10 +367,13 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
             </div>
             <div>
               <Label className="text-xs">Desnivel (m)</Label>
-              <Input
-                {...form.register('cardioTarget.elevationGain', { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v) })}
-                type="number"
-                placeholder="0"
+              <NativeNumberSelect
+                value={ctElevation ?? ""}
+                onValueChange={(v) => form.setValue('cardioTarget.elevationGain', Number(v), { shouldDirty: true })}
+                min={0}
+                max={2000}
+                step={25}
+                placeholder="m"
                 className="mt-0.5"
               />
             </div>
@@ -355,11 +383,17 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
 
       {/* Actions */}
       <div className="flex justify-end gap-2 pt-2">
-        <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
+        <Button type="button" variant="outline" onClick={() => requestNavigation(onCancel)}>Cancelar</Button>
         <Button type="submit" disabled={loading}>
           {loading ? 'Guardando...' : initialData ? 'Actualizar' : 'Crear'}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

@@ -16,6 +16,8 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
 
 const ACCOUNT_TYPES = [
   { value: "DEBIT_CARD", label: "Tarjeta de Debito", icon: "💳", color: "#3B82F6" },
@@ -48,6 +50,10 @@ export default function FinancialAccountForm({ account, onCancel }: FinancialAcc
   const [currency, setCurrency] = useState(account?.currency || "MXN")
 
   const isEditing = !!account
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
+  const markChanged = () => setHasChanges(true)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -104,7 +110,7 @@ export default function FinancialAccountForm({ account, onCancel }: FinancialAcc
               <button
                 key={type.value}
                 type="button"
-                onClick={() => setAccountType(type.value)}
+                onClick={() => { setAccountType(type.value); markChanged() }}
                 className={`flex flex-col items-center gap-1 p-3 rounded-lg border-2 transition-all ${
                   accountType === type.value
                     ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
@@ -123,7 +129,7 @@ export default function FinancialAccountForm({ account, onCancel }: FinancialAcc
           <Input
             type="text"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => { setName(e.target.value); markChanged() }}
             required
             maxLength={100}
             className="mt-1"
@@ -137,7 +143,7 @@ export default function FinancialAccountForm({ account, onCancel }: FinancialAcc
             <Input
               type="number"
               value={balance}
-              onChange={(e) => setBalance(e.target.value)}
+              onChange={(e) => { setBalance(e.target.value); markChanged() }}
               step="0.01"
               className="mt-1"
               placeholder="0.00"
@@ -145,7 +151,7 @@ export default function FinancialAccountForm({ account, onCancel }: FinancialAcc
           </div>
           <div>
             <Label>Moneda <HelpTooltip text="Moneda principal de la cuenta: MXN (pesos mexicanos) o USD (dolares americanos)." /></Label>
-            <Select value={currency} onValueChange={(v) => setCurrency(v)}>
+            <Select value={currency} onValueChange={(v) => { setCurrency(v); markChanged() }}>
               <SelectTrigger className="mt-1">
                 <SelectValue />
               </SelectTrigger>
@@ -160,7 +166,7 @@ export default function FinancialAccountForm({ account, onCancel }: FinancialAcc
 
       <div className="flex justify-end space-x-3">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={() => requestNavigation(onCancel)}>
             Cancelar
           </Button>
         )}
@@ -168,6 +174,12 @@ export default function FinancialAccountForm({ account, onCancel }: FinancialAcc
           {loading ? "Guardando..." : isEditing ? "Actualizar Cuenta" : "Crear Cuenta"}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
 
       {!isKeyboardVisible && (
         <button
