@@ -8,9 +8,11 @@ import PasswordInput from "@/components/ui/PasswordInput"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 
 export default function LoginForm() {
   const searchParams = useSearchParams()
+  const formRef = usePageKeyboardScroll()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -92,7 +94,7 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} className="mt-8 space-y-6">
       {verified && urlMessage && (
         <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-md text-sm">
           {decodeURIComponent(urlMessage)}

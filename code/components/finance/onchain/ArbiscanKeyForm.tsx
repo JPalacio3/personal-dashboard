@@ -3,16 +3,23 @@
 import { useState } from "react"
 import { KeyIcon } from "@heroicons/react/24/outline"
 import { saveArbiscanApiKey } from "@/app/dashboard/finance/onchain/actions"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 
 interface ArbiscanKeyFormProps {
   hasKey: boolean
 }
 
 export default function ArbiscanKeyForm({ hasKey }: ArbiscanKeyFormProps) {
+  const formRef = usePageKeyboardScroll()
   const [isOpen, setIsOpen] = useState(!hasKey)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges && isOpen)
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -81,7 +88,7 @@ export default function ArbiscanKeyForm({ hasKey }: ArbiscanKeyFormProps) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form ref={formRef} onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="space-y-3">
         <div>
           <label htmlFor="arbiscanApiKey" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             API Key
@@ -115,6 +122,12 @@ export default function ArbiscanKeyForm({ hasKey }: ArbiscanKeyFormProps) {
           )}
         </div>
       </form>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </div>
   )
 }

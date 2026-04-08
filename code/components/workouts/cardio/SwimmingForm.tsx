@@ -21,6 +21,7 @@ import { HelpTooltip } from "@/components/ui/HelpTooltip"
 import NativeNumberSelect from "@/components/ui/native-number-select"
 import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 import CardioTemplateSelector, { type CardioTemplateData } from "@/components/workouts/templates/CardioTemplateSelector"
 
 const swimmingFormSchema = z.object({
@@ -66,6 +67,7 @@ const strokeLabels: Record<string, string> = {
 
 export default function SwimmingForm({ workout }: SwimmingFormProps) {
   const router = useRouter()
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const isEditing = !!workout
@@ -141,7 +143,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
       {error && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-md">
           {error}

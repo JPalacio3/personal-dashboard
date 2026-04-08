@@ -5,6 +5,7 @@ import { createFiscalDeduction, updateFiscalDeduction } from "@/app/dashboard/fi
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
 import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 import type { TaxRegime } from "@prisma/client"
 
 interface DeductionCategory {
@@ -37,6 +38,7 @@ function formatMXN(n: number): string {
 }
 
 export default function FiscalDeductionForm({ categories, activeRegimes, editingDeduction, onClose }: FiscalDeductionFormProps) {
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hasChanges, setHasChanges] = useState(false)
@@ -96,7 +98,7 @@ export default function FiscalDeductionForm({ categories, activeRegimes, editing
         </div>
       )}
 
-      <form onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="space-y-4">
+      <form ref={formRef} onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="space-y-4">
         {/* Régimen (filtro) */}
         <div>
           <label htmlFor="regime" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

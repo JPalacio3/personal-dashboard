@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
 import { useKeyboardVisible } from "@/lib/hooks/useKeyboardVisible"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
 import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
@@ -87,6 +88,7 @@ const emptyExercise = {
 export default function WorkoutForm({ workout, onCancel }: WorkoutFormProps) {
   const router = useRouter()
   const isKeyboardVisible = useKeyboardVisible()
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const isEditing = !!workout
@@ -274,7 +276,7 @@ export default function WorkoutForm({ workout, onCancel }: WorkoutFormProps) {
     // CAMBIO IMPORTANTE AQUI:
     // Envolvemos todo con <Form {...form}>
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         {error && (
           <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-md">
             {error}

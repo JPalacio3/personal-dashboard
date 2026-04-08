@@ -16,6 +16,9 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select"
+import { useKeyboardAwareScroll } from "@/lib/hooks/useKeyboardAwareScroll"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 
 interface CategoryItem {
   id: string
@@ -56,11 +59,15 @@ export default function CategoryManager({
   muscleGroupTree,
 }: CategoryManagerProps) {
   const router = useRouter()
+  const modalRef = useKeyboardAwareScroll()
   const [activeTab, setActiveTab] = useState<TabType>("transactions")
   const [showModal, setShowModal] = useState(false)
   const [editingItem, setEditingItem] = useState<CategoryItem | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges && showModal)
 
   // Form state
   const [formData, setFormData] = useState({
@@ -156,6 +163,7 @@ export default function CategoryManager({
       if (result.success) {
         setShowModal(false)
         setEditingItem(null)
+        setHasChanges(false)
         setFormData({
           name: "",
           description: "",
@@ -184,6 +192,7 @@ export default function CategoryManager({
       parentId: "",
     })
     setShowModal(true)
+    setHasChanges(false)
     setError("")
   }
 
@@ -298,7 +307,7 @@ export default function CategoryManager({
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+          <div ref={modalRef} className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <h3 className="text-lg font-semibold mb-4">
                 {editingItem ? "Edit Category" : "Create New Category"}
@@ -310,7 +319,7 @@ export default function CategoryManager({
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="space-y-4">
                 <div>
                   <Label>Name *</Label>
                   <Input
@@ -395,6 +404,7 @@ export default function CategoryManager({
                     onClick={() => {
                       setShowModal(false)
                       setEditingItem(null)
+                      setHasChanges(false)
                       setError("")
                     }}
                   >
@@ -409,6 +419,12 @@ export default function CategoryManager({
           </div>
         </div>
       )}
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </div>
   )
 }

@@ -5,12 +5,14 @@ import { createOnchainWallet } from "@/app/dashboard/finance/onchain/actions"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
 import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 
 interface WalletFormProps {
   onSuccess?: () => void
 }
 
 export default function WalletForm({ onSuccess }: WalletFormProps) {
+  const formRef = usePageKeyboardScroll()
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -48,7 +50,7 @@ export default function WalletForm({ onSuccess }: WalletFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-4">
+    <form ref={formRef} onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-4">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Nueva Wallet</h3>
 
       {error && (

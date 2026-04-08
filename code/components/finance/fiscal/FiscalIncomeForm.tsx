@@ -5,6 +5,7 @@ import { createFiscalIncome, updateFiscalIncome } from "@/app/dashboard/finance/
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
 import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 import type { TaxRegime } from "@prisma/client"
 
 const REGIME_LABELS: Record<string, string> = {
@@ -33,6 +34,7 @@ interface FiscalIncomeFormProps {
 }
 
 export default function FiscalIncomeForm({ activeRegimes, editingIncome, onClose }: FiscalIncomeFormProps) {
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hasChanges, setHasChanges] = useState(false)
@@ -85,7 +87,7 @@ export default function FiscalIncomeForm({ activeRegimes, editingIncome, onClose
         </div>
       )}
 
-      <form onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="space-y-4">
+      <form ref={formRef} onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="space-y-4">
         <input type="hidden" name="source" value="MANUAL" />
 
         {/* Régimen */}

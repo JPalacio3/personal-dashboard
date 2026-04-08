@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -83,9 +83,10 @@ interface CardioTemplateFormProps {
   onSubmit: (data: CardioTemplateFormData) => Promise<void>
   onCancel: () => void
   loading: boolean
+  onDirtyChange?: (dirty: boolean) => void
 }
 
-export default function CardioTemplateForm({ workoutType, initialData, onSubmit, onCancel, loading }: CardioTemplateFormProps) {
+export default function CardioTemplateForm({ workoutType, initialData, onSubmit, onCancel, loading, onDirtyChange }: CardioTemplateFormProps) {
   const [tagInput, setTagInput] = useState('')
 
   const form = useForm<CardioTemplateFormData>({
@@ -126,6 +127,10 @@ export default function CardioTemplateForm({ workoutType, initialData, onSubmit,
 
   const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
     useUnsavedChanges(form.formState.isDirty)
+
+  useEffect(() => {
+    onDirtyChange?.(form.formState.isDirty)
+  }, [form.formState.isDirty, onDirtyChange])
 
   const difficulty = useWatch({ control: form.control, name: 'difficulty' })
   const tags = useWatch({ control: form.control, name: 'tags' })

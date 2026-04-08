@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select"
 import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 
 interface TransactionFormProps {
   transaction?: {
@@ -64,6 +65,7 @@ interface CreditCardData {
 export default function TransactionForm({ transaction, onCancel }: TransactionFormProps) {
   const router = useRouter()
   const isKeyboardVisible = useKeyboardVisible()
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
@@ -197,7 +199,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
   const hasFundingSources = accounts.length > 0 || cards.length > 0
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
       {error && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 text-red-600 dark:text-red-400 px-4 py-3 rounded-md">
           {error}

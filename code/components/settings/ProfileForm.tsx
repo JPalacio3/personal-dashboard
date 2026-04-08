@@ -7,6 +7,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 
 interface ProfileFormProps {
   user: {
@@ -25,9 +28,13 @@ interface ProfileFormProps {
 
 export default function ProfileForm({ user, profile }: ProfileFormProps) {
   const router = useRouter()
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
 
   const [name, setName] = useState(user.name || "")
   const [bio, setBio] = useState(profile?.bio || "")
@@ -71,7 +78,7 @@ export default function ProfileForm({ user, profile }: ProfileFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="space-y-6">
       {error && (
         <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 text-red-600 dark:text-red-300 px-4 py-3 rounded-md">
           {error}
@@ -192,6 +199,11 @@ export default function ProfileForm({ user, profile }: ProfileFormProps) {
           {loading ? "Guardando..." : "Guardar Cambios"}
         </Button>
       </div>
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

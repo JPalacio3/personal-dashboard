@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select"
 import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { useKeyboardAwareScroll } from "@/lib/hooks/useKeyboardAwareScroll"
 
 interface FamilyMemberOption {
   id: string
@@ -40,6 +41,7 @@ interface EventFormProps {
 
 export default function EventForm({ members, event, onClose }: EventFormProps) {
   const router = useRouter()
+  const scrollRef = useKeyboardAwareScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
@@ -92,7 +94,7 @@ export default function EventForm({ members, event, onClose }: EventFormProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div ref={scrollRef} className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
