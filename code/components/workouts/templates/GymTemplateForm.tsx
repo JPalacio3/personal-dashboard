@@ -1,10 +1,10 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useForm, Controller, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { PlusIcon, TrashIcon, XMarkIcon, DocumentDuplicateIcon } from '@heroicons/react/24/outline'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -16,11 +16,18 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/select'
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from '@/components/ui/accordion'
 import SmartCombobox from '@/components/catalog/SmartCombobox'
 import NativeNumberSelect from '@/components/ui/native-number-select'
 import WeightSelect from '@/components/ui/weight-select'
 import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog'
 import { useUnsavedChanges } from '@/lib/hooks/useUnsavedChanges'
+import { useKeyboardVisible } from '@/lib/hooks/useKeyboardVisible'
 
 const exerciseSchema = z.object({
   exerciseTypeId: z.string().nullable(),
@@ -118,6 +125,86 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
     name: 'exercises',
   })
 
+  // Accordion open state — creation mode: open the default (first) exercise so
+  // it's ready to edit. Edit mode: start all collapsed so the user can scan
+  // the summary of each exercise first.
+  const [openItems, setOpenItems] = useState<string[]>(() =>
+    !initialData && fields.length > 0 ? [fields[0].id] : []
+  )
+  const isKeyboardVisible = useKeyboardVisible()
+  const exercisesContainerRef = useRef<HTMLDivElement>(null)
+
+  // Opens the AccordionItem at the given index and scrolls it into view.
+  // Uses a data attribute instead of relying on the new field.id (which isn't
+  // available until React Hook Form processes the append on the next render).
+  const openAndScrollToIndex = (index: number) => {
+    setTimeout(() => {
+      const el = exercisesContainerRef.current?.querySelector(
+        `[data-exercise-index="${index}"]`
+      ) as HTMLElement | null
+      if (!el) return
+      const trigger = el.querySelector('[data-state]') as HTMLElement | null
+      if (trigger?.getAttribute('data-state') === 'closed') trigger.click()
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 50)
+  }
+
+  const addExercise = () => {
+    const newIndex = fields.length
+    append({
+      exerciseTypeId: null,
+      muscleGroupId: null,
+      equipmentId: null,
+      sets: 3,
+      reps: 10,
+      weight: null,
+      weightUnit: "kg" as const,
+      notes: null,
+      sortOrder: newIndex,
+    })
+    openAndScrollToIndex(newIndex)
+  }
+
+  const duplicateExercise = (index: number) => {
+    const current = form.getValues(`exercises.${index}`)
+    const newIndex = fields.length
+    append({ ...current, sortOrder: newIndex })
+    openAndScrollToIndex(newIndex)
+  }
+
+  // When submit fails, auto-expand any exercise that has validation errors
+  // and scroll to the first one so the user can see what's wrong.
+  // Triggered by submitCount changes so the ref access stays in an effect.
+  const submitCount = form.formState.submitCount
+  const isSubmitSuccessful = form.formState.isSubmitSuccessful
+  useEffect(() => {
+    if (submitCount === 0 || isSubmitSuccessful) return
+    const exErrs = form.formState.errors.exercises as
+      | Record<number, unknown>
+      | undefined
+    if (!exErrs) return
+    const badIndices: number[] = []
+    for (let i = 0; i < fields.length; i++) {
+      if (exErrs[i]) badIndices.push(i)
+    }
+    const badIds = badIndices
+      .map((i) => fields[i]?.id)
+      .filter((id): id is string => Boolean(id))
+    if (badIds.length > 0) {
+      setOpenItems((prev) => Array.from(new Set([...prev, ...badIds])))
+    }
+    const firstBadIndex = badIndices[0]
+    if (firstBadIndex !== undefined) {
+      setTimeout(() => {
+        const el = exercisesContainerRef.current?.querySelector(
+          `[data-exercise-index="${firstBadIndex}"]`
+        ) as HTMLElement | null
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 50)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [submitCount, isSubmitSuccessful])
+
   const addTag = () => {
     if (!tagInput.trim()) return
     const current = form.getValues('tags')
@@ -204,15 +291,12 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
       {/* Exercises */}
       <div>
         <div className="flex justify-between items-center mb-2">
-          <Label>Ejercicios *</Label>
+          <Label>Ejercicios * <span className="text-xs font-normal text-gray-500">({fields.length})</span></Label>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => append({
-              exerciseTypeId: null, muscleGroupId: null, equipmentId: null,
-              sets: 3, reps: 10, weight: null, weightUnit: "kg", notes: null, sortOrder: fields.length,
-            })}
+            onClick={addExercise}
             className="text-blue-600 dark:text-blue-400"
           >
             <PlusIcon className="h-4 w-4 mr-1" />
@@ -224,123 +308,180 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
           <p className="text-sm text-red-600 mb-2">{form.formState.errors.exercises.root.message}</p>
         )}
 
-        <div className="space-y-3">
-          {fields.map((field, index) => (
-            <div key={field.id} className="border border-gray-200 dark:border-gray-700 rounded-md p-3 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Ejercicio {index + 1}</span>
-                {fields.length > 1 && (
-                  <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="h-7 w-7 text-red-500">
-                    <TrashIcon className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 gap-2">
-                <Controller
-                  name={`exercises.${index}.exerciseTypeId`}
-                  control={form.control}
-                  render={({ field: f }) => (
-                    <div>
-                      <Label className="text-xs">Tipo de Ejercicio</Label>
-                      <SmartCombobox catalogType="exercise_category" value={f.value || ''} onChange={f.onChange} placeholder="Seleccionar ejercicio" />
-                    </div>
-                  )}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <Controller
-                    name={`exercises.${index}.muscleGroupId`}
-                    control={form.control}
-                    render={({ field: f }) => (
-                      <div>
-                        <Label className="text-xs">Musculo</Label>
-                        <SmartCombobox catalogType="muscle_group" value={f.value || ''} onChange={f.onChange} placeholder="Musculo" />
+        <div ref={exercisesContainerRef}>
+          <Accordion
+            type="multiple"
+            value={openItems}
+            onValueChange={setOpenItems}
+            className="space-y-2"
+          >
+            {fields.map((field, index) => {
+              const ex = watchedExercises?.[index]
+              const hasError = !!form.formState.errors.exercises?.[index]
+              const summary = ex?.exerciseTypeId
+                ? `${ex.sets || '-'}x${ex.reps || '-'}${
+                    ex.weight ? ` · ${ex.weight}${ex.weightUnit || 'kg'}` : ''
+                  }`
+                : 'Sin configurar'
+              return (
+                <AccordionItem
+                  key={field.id}
+                  value={field.id}
+                  data-exercise-index={index}
+                  className="border border-gray-200 dark:border-gray-700 rounded-md px-3 data-[state=open]:pb-3"
+                >
+                  <div className="flex items-center gap-1">
+                    <AccordionTrigger className="flex-1 py-3 hover:no-underline">
+                      <div className="flex flex-col items-start text-left">
+                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Ejercicio {index + 1}
+                          {hasError && (
+                            <span className="ml-2 text-xs text-red-600">• errores</span>
+                          )}
+                        </span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">{summary}</span>
                       </div>
+                    </AccordionTrigger>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        duplicateExercise(index)
+                      }}
+                      className="h-7 w-7 text-gray-500 shrink-0"
+                      title="Duplicar"
+                    >
+                      <DocumentDuplicateIcon className="h-4 w-4" />
+                    </Button>
+                    {fields.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          remove(index)
+                        }}
+                        className="h-7 w-7 text-red-500 shrink-0"
+                        title="Eliminar"
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                      </Button>
                     )}
-                  />
-                  <Controller
-                    name={`exercises.${index}.equipmentId`}
-                    control={form.control}
-                    render={({ field: f }) => (
-                      <div>
-                        <Label className="text-xs">Equipo</Label>
-                        <SmartCombobox catalogType="equipment_type" value={f.value || ''} onChange={f.onChange} placeholder="Equipo" />
-                      </div>
-                    )}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <Controller
-                  name={`exercises.${index}.sets`}
-                  control={form.control}
-                  render={({ field: f }) => (
-                    <div>
-                      <Label className="text-xs">Sets</Label>
-                      <NativeNumberSelect
-                        value={f.value || ""}
-                        onValueChange={(v) => f.onChange(Number(v))}
-                        min={1}
-                        max={20}
-                        placeholder="-"
-                      />
-                    </div>
-                  )}
-                />
-                <Controller
-                  name={`exercises.${index}.reps`}
-                  control={form.control}
-                  render={({ field: f }) => (
-                    <div>
-                      <Label className="text-xs">Reps</Label>
-                      <NativeNumberSelect
-                        value={f.value || ""}
-                        onValueChange={(v) => f.onChange(Number(v))}
-                        min={1}
-                        max={30}
-                        placeholder="-"
-                      />
-                    </div>
-                  )}
-                />
-                <Controller
-                  name={`exercises.${index}.weight`}
-                  control={form.control}
-                  render={({ field: wf }) => {
-                    const unitValue = watchedExercises?.[index]?.weightUnit || "kg"
-                    return (
-                      <div>
-                        <Label className="text-xs">Peso</Label>
-                        <div className="flex gap-1">
-                          <WeightSelect
-                            value={wf.value}
-                            onValueChange={(v) => wf.onChange(v)}
-                            unit={unitValue as "kg" | "lbs"}
+                  </div>
+                  <AccordionContent>
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-1 gap-2">
+                        <Controller
+                          name={`exercises.${index}.exerciseTypeId`}
+                          control={form.control}
+                          render={({ field: f }) => (
+                            <div>
+                              <Label className="text-xs">Tipo de Ejercicio</Label>
+                              <SmartCombobox catalogType="exercise_category" value={f.value || ''} onChange={f.onChange} placeholder="Seleccionar ejercicio" />
+                            </div>
+                          )}
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <Controller
+                            name={`exercises.${index}.muscleGroupId`}
+                            control={form.control}
+                            render={({ field: f }) => (
+                              <div>
+                                <Label className="text-xs">Musculo</Label>
+                                <SmartCombobox catalogType="muscle_group" value={f.value || ''} onChange={f.onChange} placeholder="Musculo" />
+                              </div>
+                            )}
                           />
                           <Controller
-                            name={`exercises.${index}.weightUnit`}
+                            name={`exercises.${index}.equipmentId`}
                             control={form.control}
-                            render={({ field: uf }) => (
-                              <Select value={uf.value || "kg"} onValueChange={uf.onChange}>
-                                <SelectTrigger className="h-8 text-sm w-[60px] shrink-0">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="kg">kg</SelectItem>
-                                  <SelectItem value="lbs">lbs</SelectItem>
-                                </SelectContent>
-                              </Select>
+                            render={({ field: f }) => (
+                              <div>
+                                <Label className="text-xs">Equipo</Label>
+                                <SmartCombobox catalogType="equipment_type" value={f.value || ''} onChange={f.onChange} placeholder="Equipo" />
+                              </div>
                             )}
                           />
                         </div>
                       </div>
-                    )
-                  }}
-                />
-              </div>
-            </div>
-          ))}
+
+                      <div className="grid grid-cols-3 gap-2">
+                        <Controller
+                          name={`exercises.${index}.sets`}
+                          control={form.control}
+                          render={({ field: f }) => (
+                            <div>
+                              <Label className="text-xs">Sets</Label>
+                              <NativeNumberSelect
+                                value={f.value || ""}
+                                onValueChange={(v) => f.onChange(Number(v))}
+                                min={1}
+                                max={20}
+                                placeholder="-"
+                              />
+                            </div>
+                          )}
+                        />
+                        <Controller
+                          name={`exercises.${index}.reps`}
+                          control={form.control}
+                          render={({ field: f }) => (
+                            <div>
+                              <Label className="text-xs">Reps</Label>
+                              <NativeNumberSelect
+                                value={f.value || ""}
+                                onValueChange={(v) => f.onChange(Number(v))}
+                                min={1}
+                                max={30}
+                                placeholder="-"
+                              />
+                            </div>
+                          )}
+                        />
+                        <Controller
+                          name={`exercises.${index}.weight`}
+                          control={form.control}
+                          render={({ field: wf }) => {
+                            const unitValue = watchedExercises?.[index]?.weightUnit || "kg"
+                            return (
+                              <div>
+                                <Label className="text-xs">Peso</Label>
+                                <div className="flex gap-1">
+                                  <WeightSelect
+                                    value={wf.value}
+                                    onValueChange={(v) => wf.onChange(v)}
+                                    unit={unitValue as "kg" | "lbs"}
+                                  />
+                                  <Controller
+                                    name={`exercises.${index}.weightUnit`}
+                                    control={form.control}
+                                    render={({ field: uf }) => (
+                                      <Select value={uf.value || "kg"} onValueChange={uf.onChange}>
+                                        <SelectTrigger className="h-8 text-sm w-[60px] shrink-0">
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="kg">kg</SelectItem>
+                                          <SelectItem value="lbs">lbs</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    )}
+                                  />
+                                </div>
+                              </div>
+                            )
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              )
+            })}
+          </Accordion>
         </div>
       </div>
 
@@ -351,6 +492,18 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
           {loading ? 'Guardando...' : initialData ? 'Actualizar' : 'Crear'}
         </Button>
       </div>
+
+      {/* Floating Action Button — mobile only, hides when keyboard is visible */}
+      {!isKeyboardVisible && (
+        <button
+          type="button"
+          onClick={addExercise}
+          aria-label="Agregar ejercicio"
+          className="sm:hidden fixed bottom-24 right-4 z-[60] w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-colors"
+        >
+          <PlusIcon className="h-7 w-7" />
+        </button>
+      )}
 
       <UnsavedChangesDialog
         open={showDialog}
