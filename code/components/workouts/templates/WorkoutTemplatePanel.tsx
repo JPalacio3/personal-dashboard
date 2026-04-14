@@ -287,6 +287,12 @@ export default function WorkoutTemplatePanel({ workoutType, currentUserId }: Wor
         <DialogContent
           ref={dialogContentRef}
           className="left-0 top-0 translate-x-0 translate-y-0 w-full h-[100dvh] max-h-[100dvh] rounded-none p-4 sm:left-[50%] sm:top-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:w-full sm:max-w-lg sm:h-auto sm:max-h-[90vh] sm:rounded-lg sm:p-6 overflow-y-auto"
+          onPointerDownOutside={(e) => {
+            const target = e.target as HTMLElement | null
+            if (target?.closest('[data-gym-fab="true"]')) {
+              e.preventDefault()
+            }
+          }}
         >
           <DialogHeader>
             <DialogTitle>

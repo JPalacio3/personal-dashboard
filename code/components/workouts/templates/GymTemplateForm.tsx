@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useForm, Controller, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -134,6 +135,15 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
   const isKeyboardVisible = useKeyboardVisible()
   const exercisesContainerRef = useRef<HTMLDivElement>(null)
 
+  // Portal the FAB to document.body so that `position: fixed` resolves against
+  // the real viewport instead of the transformed DialogContent (shadcn applies
+  // `translate-*` which creates a containing block for fixed descendants — in
+  // Brave this makes the FAB land at the top of the screen instead of bottom).
+  const [portalMounted, setPortalMounted] = useState(false)
+  useEffect(() => {
+    setPortalMounted(true)
+  }, [])
+
   // Opens the AccordionItem at the given index and scrolls it into view.
   // Uses a data attribute instead of relying on the new field.id (which isn't
   // available until React Hook Form processes the append on the next render).
@@ -149,8 +159,15 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
     }, 50)
   }
 
+  // Marks that the newly-appended exercise should be auto-opened once React
+  // has rendered it. Opening is done via state in an effect below — not via
+  // DOM .click() — so no focus moves to the trigger button (which would
+  // otherwise break Radix Dialog's focus trap and make `useKeyboardAwareScroll`
+  // scroll the view to the first form input).
+  const pendingOpenLastRef = useRef(false)
+
   const addExercise = () => {
-    const newIndex = fields.length
+    pendingOpenLastRef.current = true
     append({
       exerciseTypeId: null,
       muscleGroupId: null,
@@ -160,10 +177,16 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
       weight: null,
       weightUnit: "kg" as const,
       notes: null,
-      sortOrder: newIndex,
+      sortOrder: fields.length,
     })
-    openAndScrollToIndex(newIndex)
   }
+
+  useEffect(() => {
+    if (!pendingOpenLastRef.current || fields.length === 0) return
+    pendingOpenLastRef.current = false
+    const lastId = fields[fields.length - 1].id
+    setOpenItems((prev) => (prev.includes(lastId) ? prev : [...prev, lastId]))
+  }, [fields])
 
   const duplicateExercise = (index: number) => {
     const current = form.getValues(`exercises.${index}`)
@@ -493,16 +516,28 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
         </Button>
       </div>
 
-      {/* Floating Action Button — mobile only, hides when keyboard is visible */}
-      {!isKeyboardVisible && (
+      {/* Floating Action Button — portalled to body so it escapes the
+          DialogContent's transform-induced containing block (fixes Brave
+          where the FAB was landing at the top of the viewport). Visible on
+          mobile and desktop; on mobile only it hides when the virtual
+          keyboard is visible via `max-sm:hidden`. */}
+      {portalMounted && createPortal(
         <button
           type="button"
+          data-gym-fab="true"
+          // Prevent the button from stealing focus on tap. Without this, the
+          // FAB (portalled to document.body, outside Radix's FocusScope) would
+          // take focus on click → Radix detects "focus left trap" → reclaims
+          // focus to the first tabbable element inside the dialog (the Name
+          // input) → useKeyboardAwareScroll scrolls the container up to it.
+          onPointerDown={(e) => e.preventDefault()}
           onClick={addExercise}
           aria-label="Agregar ejercicio"
-          className="sm:hidden fixed bottom-24 right-4 z-[60] w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-colors"
+          className={`fixed bottom-24 right-4 sm:bottom-6 sm:right-6 z-[60] w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-colors pointer-events-auto ${isKeyboardVisible ? 'max-sm:hidden' : ''}`}
         >
           <PlusIcon className="h-7 w-7" />
-        </button>
+        </button>,
+        document.body
       )}
 
       <UnsavedChangesDialog
