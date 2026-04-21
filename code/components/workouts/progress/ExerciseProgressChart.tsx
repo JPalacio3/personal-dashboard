@@ -113,7 +113,7 @@ export default function ExerciseProgressChart({
     if (isSingleExercise) {
       // Single exercise: one line
       const formatted = rawData.map((d) => ({
-        date: new Date(d.date).toLocaleDateString("es-MX", { timeZone: "UTC", month: "short", day: "numeric" }),
+        date: new Date(d.date).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", month: "short", day: "numeric" }),
         [metricKey]: metricKey === "weight" ? d.weight : metricKey === "volume" ? d.volume : d.reps,
       }))
       return { chartData: formatted, exerciseNames: [metricKey] }
@@ -127,7 +127,7 @@ export default function ExerciseProgressChart({
       const name = d.exerciseTypeName || "Sin nombre"
       names.add(name)
       const dateLabel = new Date(d.date).toLocaleDateString("es-MX", {
-        timeZone: "UTC",
+        timeZone: "America/Mexico_City",
         month: "short",
         day: "numeric",
       })

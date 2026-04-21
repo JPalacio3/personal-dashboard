@@ -94,8 +94,8 @@ export default function MealForm({ meal }: MealFormProps) {
       name: meal?.name || "",
       mealType: (meal?.mealType as MealFormData["mealType"]) || "BREAKFAST",
       date: meal?.date
-        ? new Date(meal.date).toISOString().split("T")[0]
-        : new Date().toISOString().split("T")[0],
+        ? new Date(meal.date).toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" })
+        : new Date().toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" }),
       notes: meal?.notes || "",
       foodItems: meal?.foodItems.map((item) => ({
         name: item.name,

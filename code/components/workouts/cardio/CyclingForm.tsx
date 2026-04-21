@@ -62,8 +62,8 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
     defaultValues: {
       name: workout?.name || "",
       date: workout?.date
-        ? new Date(workout.date).toISOString().split("T")[0]
-        : new Date().toISOString().split("T")[0],
+        ? new Date(workout.date).toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" })
+        : new Date().toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" }),
       duration: workout?.duration || undefined,
       caloriesBurned: workout?.caloriesBurned || undefined,
       notes: workout?.notes || "",

@@ -89,7 +89,7 @@ export default function FiscalDeductionTable({ deductions, onEdit }: FiscalDeduc
                   <div className="flex gap-2 text-xs text-gray-400">
                     {d.payeeName && <span>{d.payeeName}</span>}
                     {d.receiptNumber && <span>Factura: {d.receiptNumber}</span>}
-                    <span>{new Date(d.period).toLocaleDateString("es-MX", { timeZone: "UTC", year: "numeric", month: "short" })}</span>
+                    <span>{new Date(d.period).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", year: "numeric", month: "short" })}</span>
                   </div>
                 </div>
                 <span className="text-sm font-medium text-gray-900 dark:text-white whitespace-nowrap">

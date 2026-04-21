@@ -16,7 +16,7 @@ interface NutritionRecordsCardProps {
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("es-MX", {
-    timeZone: "UTC",
+    timeZone: "America/Mexico_City",
     day: "numeric",
     month: "short",
     year: "numeric",

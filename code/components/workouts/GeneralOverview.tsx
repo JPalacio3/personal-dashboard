@@ -129,7 +129,7 @@ export default function GeneralOverview({ workouts }: GeneralOverviewProps) {
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       {typeLabels[workout.type]} &middot;{" "}
                       {new Date(workout.date).toLocaleDateString("es-MX", {
-                        timeZone: "UTC",
+                        timeZone: "America/Mexico_City",
                         day: "numeric",
                         month: "short",
                       })}

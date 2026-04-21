@@ -44,7 +44,7 @@ const METRIC_LABELS: Record<string, string> = {
 function formatMonth(monthStr: string): string {
   const [year, month] = monthStr.split("-")
   const date = new Date(parseInt(year), parseInt(month) - 1)
-  return date.toLocaleDateString("es-MX", { timeZone: "UTC", month: "short", year: "2-digit" })
+  return date.toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", month: "short", year: "2-digit" })
 }
 
 export default function FinanceProgressChart({

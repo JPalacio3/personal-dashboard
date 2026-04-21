@@ -17,12 +17,12 @@ interface FinancialRecordsCardProps {
 function formatMonth(monthStr: string): string {
   const [year, month] = monthStr.split("-")
   const date = new Date(parseInt(year), parseInt(month) - 1)
-  return date.toLocaleDateString("es-MX", { timeZone: "UTC", month: "long", year: "numeric" })
+  return date.toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", month: "long", year: "numeric" })
 }
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("es-MX", {
-    timeZone: "UTC",
+    timeZone: "America/Mexico_City",
     day: "numeric",
     month: "short",
     year: "numeric",

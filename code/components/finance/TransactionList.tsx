@@ -146,7 +146,7 @@ export default function TransactionList({ transactions }: TransactionListProps) 
                   </div>
                   <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
                     {new Date(transaction.date).toLocaleDateString("es-MX", {
-                      timeZone: "UTC",
+                      timeZone: "America/Mexico_City",
                       year: "numeric",
                       month: "long",
                       day: "numeric",

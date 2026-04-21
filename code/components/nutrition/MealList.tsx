@@ -124,7 +124,7 @@ export default function MealList({ meals }: MealListProps) {
                   </div>
                   <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
                     {new Date(meal.date).toLocaleDateString("en-US", {
-                      timeZone: "UTC",
+                      timeZone: "America/Mexico_City",
                       year: "numeric",
                       month: "long",
                       day: "numeric",

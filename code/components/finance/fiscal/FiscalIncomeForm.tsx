@@ -223,8 +223,8 @@ export default function FiscalIncomeForm({ activeRegimes, editingIncome, onClose
               type="date"
               defaultValue={
                 editingIncome?.date
-                  ? new Date(editingIncome.date).toISOString().split("T")[0]
-                  : new Date().toISOString().split("T")[0]
+                  ? new Date(editingIncome.date).toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" })
+                  : new Date().toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" })
               }
               className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-gray-900 dark:text-white"
             />

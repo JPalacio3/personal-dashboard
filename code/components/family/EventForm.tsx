@@ -53,7 +53,7 @@ export default function EventForm({ members, event, onClose }: EventFormProps) {
   const [title, setTitle] = useState(event?.title || "")
   const [description, setDescription] = useState(event?.description || "")
   const [date, setDate] = useState(
-    event?.date ? new Date(event.date).toISOString().split("T")[0] : ""
+    event?.date ? new Date(event.date).toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" }) : ""
   )
   const [familyMemberId, setFamilyMemberId] = useState(event?.familyMemberId || "")
   const [location, setLocation] = useState(event?.location || "")
