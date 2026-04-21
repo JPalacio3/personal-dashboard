@@ -131,7 +131,7 @@ export default function FiscalReportClient({ events, holdings }: FiscalReportCli
     const rows = filteredEvents.map((e) => {
       const soldAmt = e.transaction.tokenSoldAmount || 0
       return [
-        new Date(e.transaction.timestamp).toISOString().split("T")[0],
+        new Date(e.transaction.timestamp).toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" }),
         e.fiscalPeriod,
         e.transaction.tokenSoldSymbol || "",
         e.transaction.tokenBoughtSymbol || "",

@@ -2,8 +2,6 @@ import { requireAuth } from "@/lib/auth/utils"
 import { prisma } from "@/lib/db/prisma"
 import { fetchCurrentPrices } from "@/lib/finance/onchain/defillama-client"
 import FinanceModeTabs from "@/components/finance/FinanceModeTabs"
-import CovalentKeyForm from "@/components/finance/onchain/CovalentKeyForm"
-import ArbiscanKeyForm from "@/components/finance/onchain/ArbiscanKeyForm"
 import WalletForm from "@/components/finance/onchain/WalletForm"
 import WalletList from "@/components/finance/onchain/WalletList"
 import OnchainTransactionTable from "@/components/finance/onchain/OnchainTransactionTable"
@@ -18,8 +16,6 @@ export default async function OnchainPage() {
     accountCount,
     cardCount,
     walletCount,
-    hasCovalentKey,
-    hasArbiscanKey,
     wallets,
     transactions,
     fiscalEvents,
@@ -34,18 +30,6 @@ export default async function OnchainPage() {
     prisma.onchainWallet.count({
       where: { userId: user.id },
     }),
-    prisma.aICredential
-      .findFirst({
-        where: { userId: user.id, provider: "COVALENT", isActive: true },
-        select: { id: true },
-      })
-      .then((c) => !!c),
-    prisma.aICredential
-      .findFirst({
-        where: { userId: user.id, provider: "ARBISCAN", isActive: true },
-        select: { id: true },
-      })
-      .then((c) => !!c),
     prisma.onchainWallet.findMany({
       where: { userId: user.id },
       include: {
@@ -198,12 +182,6 @@ export default async function OnchainPage() {
           cardCount={cardCount}
           walletCount={walletCount}
         />
-
-        {/* API Key Configuration */}
-        <div className="mb-6 space-y-3">
-          <ArbiscanKeyForm hasKey={hasArbiscanKey} />
-          <CovalentKeyForm hasKey={hasCovalentKey} />
-        </div>
 
         {/* Fiscal Summary */}
         {fiscalEvents.length > 0 && (
