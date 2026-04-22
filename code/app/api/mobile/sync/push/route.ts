@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { handleMobileAuth } from "@/lib/auth/mobile-middleware"
 import { handlePush } from "@/lib/sync/push-handler"
 import { SyncPushRequest } from "@/lib/validations/mobile-sync"
+import { mobileCorsPreflight } from "@/lib/http/mobile-cors"
 
 export async function POST(req: NextRequest) {
   return handleMobileAuth(req, async ({ userId, deviceId }) => {
@@ -19,4 +20,8 @@ export async function POST(req: NextRequest) {
     const result = await handlePush(userId, deviceId, parsed.data)
     return NextResponse.json(result)
   })
+}
+
+export function OPTIONS() {
+  return mobileCorsPreflight()
 }

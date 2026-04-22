@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db/prisma"
 import { handleMobileAuth } from "@/lib/auth/mobile-middleware"
+import { mobileCorsPreflight } from "@/lib/http/mobile-cors"
 
 export async function GET(req: NextRequest) {
   return handleMobileAuth(req, async ({ userId }) => {
@@ -11,4 +12,8 @@ export async function GET(req: NextRequest) {
     if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 })
     return NextResponse.json({ user })
   })
+}
+
+export function OPTIONS() {
+  return mobileCorsPreflight()
 }

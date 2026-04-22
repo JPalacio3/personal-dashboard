@@ -8,6 +8,7 @@ import {
   MOBILE_JWT_CONSTANTS,
 } from "@/lib/auth/mobile-jwt"
 import { MobileRefreshRequest } from "@/lib/validations/mobile-auth"
+import { mobileCorsPreflight } from "@/lib/http/mobile-cors"
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null)
@@ -63,4 +64,8 @@ export async function POST(req: NextRequest) {
     accessTokenExpiresAt: Date.now() + MOBILE_JWT_CONSTANTS.ACCESS_EXPIRATION_MS,
     refreshTokenExpiresAt: Date.now() + MOBILE_JWT_CONSTANTS.REFRESH_EXPIRATION_MS,
   })
+}
+
+export function OPTIONS() {
+  return mobileCorsPreflight()
 }

@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/mobile-jwt"
 import { MobileLoginRequest } from "@/lib/validations/mobile-auth"
 import { createAuditLog } from "@/lib/audit/logger"
+import { mobileCorsPreflight } from "@/lib/http/mobile-cors"
 
 export async function POST(req: NextRequest) {
   let body: unknown
@@ -114,4 +115,8 @@ export async function POST(req: NextRequest) {
     user: { id: user.id, email: user.email, name: user.name, role: user.role },
     device: { id: device.id, registeredAt: device.createdAt.getTime() },
   })
+}
+
+export function OPTIONS() {
+  return mobileCorsPreflight()
 }

@@ -45,6 +45,18 @@ const nextConfig: NextConfig = {
             value: 'strict-origin-when-cross-origin'
           }
         ]
+      },
+      {
+        // CORS solo para /api/mobile/*. Apps nativas no envían Origin
+        // significativo, así que `*` es seguro — la seguridad la provee
+        // el JWT firmado con MOBILE_JWT_SALT.
+        source: '/api/mobile/:path*',
+        headers: [
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Access-Control-Allow-Methods', value: 'GET, POST, OPTIONS' },
+          { key: 'Access-Control-Allow-Headers', value: 'Authorization, Content-Type, If-None-Match' },
+          { key: 'Access-Control-Max-Age', value: '86400' }
+        ]
       }
     ];
   },
