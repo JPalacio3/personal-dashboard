@@ -24,32 +24,33 @@ model User {
   updatedAt     DateTime  @updatedAt
 
   // Relations
-  accounts      Account[]
-  sessions      Session[]
-  profile       Profile?
-  workouts      Workout[]
-  transactions  Transaction[]
-  investments   Investment[]
-  budgets       Budget[]
-  meals         Meal[]
-  nutritionGoals NutritionGoal[]
-  familyMembers FamilyMember[]
-  timeLogs      TimeLog[]
-  events        Event[]
-  reminders     Reminder[]
-  notifications Notification[]
-  auditLogs     AuditLog[]
-  catalogItems  CatalogItem[]
-  workoutTemplates WorkoutTemplate[]
-  mealTemplates    MealTemplate[]
-  aiCredentials AICredential[]
-  financialAccounts FinancialAccount[]
-  creditCards       CreditCard[]
-  onchainWallets    OnchainWallet[]
-  fiscalProfile     FiscalProfile?
-  fiscalIncomes     FiscalIncome[]
-  fiscalDeductions  FiscalDeduction[]
+  accounts           Account[]
+  sessions           Session[]
+  profile            Profile?
+  workouts           Workout[]
+  transactions       Transaction[]
+  investments        Investment[]
+  budgets            Budget[]
+  meals              Meal[]
+  nutritionGoals     NutritionGoal[]
+  familyMembers      FamilyMember[]
+  timeLogs           TimeLog[]
+  events             Event[]
+  reminders          Reminder[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  catalogItems       CatalogItem[]
+  workoutTemplates   WorkoutTemplate[]
+  mealTemplates      MealTemplate[]
+  aiCredentials      AICredential[]
+  financialAccounts  FinancialAccount[]
+  creditCards        CreditCard[]
+  onchainWallets     OnchainWallet[]
+  fiscalProfile      FiscalProfile?
+  fiscalIncomes      FiscalIncome[]
+  fiscalDeductions   FiscalDeduction[]
   fiscalCalculations FiscalIsrCalculation[]
+  syncDevices        SyncDevice[]
 
   @@map("users")
 }
@@ -103,16 +104,16 @@ enum Role {
 // ============================================
 
 model Profile {
-  id        String   @id @default(cuid())
-  userId    String   @unique
+  id        String    @id @default(cuid())
+  userId    String    @unique
   bio       String?
   birthday  DateTime?
   phone     String?
   country   String?
   city      String?
   timezone  String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -129,104 +130,122 @@ model Workout {
   name           String
   type           WorkoutType @default(GYM)
   date           DateTime    @default(now())
-  duration       Int?        // minutes
-  caloriesBurned Float?      // kcal
+  duration       Int? // minutes
+  caloriesBurned Float? // kcal
   notes          String?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
+  deletedAt      DateTime?
 
-  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  exercises      Exercise[]
-  cardioSession  CardioSession?
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises     Exercise[]
+  cardioSession CardioSession?
 
   @@index([userId, type, date])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
   @@map("workouts")
 }
 
 model CardioSession {
   id            String      @id @default(cuid())
   workoutId     String      @unique
-  distance      Float?      // meters for swimming, km for running/cycling
+  distance      Float? // meters for swimming, km for running/cycling
   distanceUnit  String      @default("km") // "m" | "km"
-  pace          Float?      // min/km (running)
-  avgSpeed      Float?      // km/h (cycling)
-  maxSpeed      Float?      // km/h (cycling)
-  elevationGain Float?      // meters (running/cycling)
-  avgHeartRate  Int?        // bpm
-  laps          Int?        // swimming
-  poolSize      Int?        // 25 or 50 meters (swimming)
+  pace          Float? // min/km (running)
+  avgSpeed      Float? // km/h (cycling)
+  maxSpeed      Float? // km/h (cycling)
+  elevationGain Float? // meters (running/cycling)
+  avgHeartRate  Int? // bpm
+  laps          Int? // swimming
+  poolSize      Int? // 25 or 50 meters (swimming)
   strokeType    StrokeType? // swimming
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
 
   workout Workout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
 
   @@index([workoutId])
+  @@index([workoutId, updatedAt])
+  @@index([workoutId, deletedAt])
   @@map("cardio_sessions")
 }
 
 model Exercise {
-  id          String   @id @default(cuid())
-  workoutId   String
+  id        String @id @default(cuid())
+  workoutId String
 
   // Legacy field (nullable during transition)
-  name        String?
+  name String?
 
   // NEW: CatalogItem references
-  exerciseTypeId  String?  @map("exercise_type_id")
-  muscleGroupId   String?  @map("muscle_group_id")
-  equipmentId     String?  @map("equipment_id")
+  exerciseTypeId String? @map("exercise_type_id")
+  muscleGroupId  String? @map("muscle_group_id")
+  equipmentId    String? @map("equipment_id")
 
-  sets        Int
-  reps        Int
-  weight      Float?   // kg
-  weightUnit  String   @default("kg") @map("weight_unit") // "kg" | "lbs"
-  notes       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  sets       Int
+  reps       Int
+  weight     Float? // kg
+  weightUnit String    @default("kg") @map("weight_unit") // "kg" | "lbs"
+  notes      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
 
-  workout        Workout          @relation(fields: [workoutId], references: [id], onDelete: Cascade)
-  exerciseType   CatalogItem?     @relation("ExerciseType", fields: [exerciseTypeId], references: [id], onDelete: Restrict)
-  muscleGroup    CatalogItem?     @relation("MuscleGroup", fields: [muscleGroupId], references: [id], onDelete: Restrict)
-  equipment      CatalogItem?     @relation("Equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
-  progress       WorkoutProgress[]
-  exerciseSets   ExerciseSet[]
+  workout      Workout           @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exerciseType CatalogItem?      @relation("ExerciseType", fields: [exerciseTypeId], references: [id], onDelete: Restrict)
+  muscleGroup  CatalogItem?      @relation("MuscleGroup", fields: [muscleGroupId], references: [id], onDelete: Restrict)
+  equipment    CatalogItem?      @relation("Equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
+  progress     WorkoutProgress[]
+  exerciseSets ExerciseSet[]
 
   @@index([workoutId])
   @@index([exerciseTypeId])
   @@index([muscleGroupId])
   @@index([equipmentId])
+  @@index([workoutId, updatedAt])
+  @@index([workoutId, deletedAt])
   @@map("exercises")
 }
 
 model ExerciseSet {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   exerciseId String
-  setNumber  Int      // 1, 2, 3...
+  setNumber  Int // 1, 2, 3...
   reps       Int
   weight     Float?
-  completed  Boolean  @default(true)
+  completed  Boolean   @default(true)
   notes      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+  deletedAt  DateTime?
 
-  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
 
   @@index([exerciseId])
+  @@index([exerciseId, updatedAt])
+  @@index([exerciseId, deletedAt])
   @@map("exercise_sets")
 }
 
 model WorkoutProgress {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   exerciseId String
-  date       DateTime @default(now())
+  date       DateTime  @default(now())
   sets       Int
   reps       Int
-  weight     Float    // kg
-  volume     Float    // sets * reps * weight
-  createdAt  DateTime @default(now())
+  weight     Float // kg
+  volume     Float // sets * reps * weight
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+  deletedAt  DateTime?
 
   exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
 
   @@index([exerciseId, date])
+  @@index([exerciseId, updatedAt])
+  @@index([exerciseId, deletedAt])
   @@map("workout_progress")
 }
 
@@ -235,16 +254,16 @@ model WorkoutProgress {
 // ============================================
 
 model WorkoutTemplate {
-  id          String   @id @default(cuid())
-  userId      String?  // NULL = public template
+  id          String              @id @default(cuid())
+  userId      String? // NULL = public template
   name        String
   description String?
-  type        WorkoutType @default(GYM) // GYM | SWIMMING | RUNNING | CYCLING
-  isPublic    Boolean  @default(false) // Public templates visible to all users
+  type        WorkoutType         @default(GYM) // GYM | SWIMMING | RUNNING | CYCLING
+  isPublic    Boolean             @default(false) // Public templates visible to all users
   difficulty  TemplateDifficulty? // BEGINNER | INTERMEDIATE | ADVANCED
-  tags        String[] @default([]) // e.g., ["strength", "upper-body", "push"]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  tags        String[]            @default([]) // e.g., ["strength", "upper-body", "push"]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
 
   user         User?                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   exercises    WorkoutTemplateExercise[]
@@ -257,7 +276,7 @@ model WorkoutTemplate {
 }
 
 model WorkoutTemplateExercise {
-  id         String  @id @default(cuid())
+  id         String @id @default(cuid())
   templateId String
 
   exerciseTypeId String?
@@ -267,9 +286,9 @@ model WorkoutTemplateExercise {
   sets       Int
   reps       Int
   weight     Float?
-  weightUnit String  @default("kg") @map("weight_unit")
+  weightUnit String   @default("kg") @map("weight_unit")
   notes      String?
-  sortOrder  Int     @default(0) // Order in template
+  sortOrder  Int      @default(0) // Order in template
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -288,15 +307,15 @@ model CardioTemplateTarget {
   templateId String @unique
 
   // Common cardio targets
-  duration       Int?    // Target minutes
-  distance       Float?  // Target distance (meters for swimming, km for running/cycling)
+  duration       Int? // Target minutes
+  distance       Float? // Target distance (meters for swimming, km for running/cycling)
   distanceUnit   String? // "m" | "km"
-  caloriesBurned Int?    // Target calories
-  avgHeartRate   Int?    // Target avg heart rate
+  caloriesBurned Int? // Target calories
+  avgHeartRate   Int? // Target avg heart rate
 
   // Swimming-specific
   laps       Int?
-  poolSize   Int?    // 25 or 50 meters
+  poolSize   Int? // 25 or 50 meters
   strokeType String? // FREESTYLE | BACKSTROKE | BREASTSTROKE | BUTTERFLY | MIXED
 
   // Running-specific
@@ -363,70 +382,77 @@ model FinancialAccount {
   isActive    Boolean     @default(true)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
+  deletedAt   DateTime?
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[] @relation("TransactionFromAccount")
 
   @@index([userId, isActive])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
   @@map("financial_accounts")
 }
 
 model CreditCard {
-  id                 String  @id @default(cuid())
+  id                 String    @id @default(cuid())
   userId             String
   name               String
   creditLimit        Float
-  currentBalance     Float   @default(0)
+  currentBalance     Float     @default(0)
   annualInterestRate Float
-  cutoffDay          Int     // 1-31
-  paymentDay         Int     // 1-31
+  cutoffDay          Int // 1-31
+  paymentDay         Int // 1-31
   icon               String?
   color              String?
-  sortOrder          Int     @default(0)
-  isActive           Boolean @default(true)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  sortOrder          Int       @default(0)
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  deletedAt          DateTime?
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[] @relation("TransactionCreditCard")
 
   @@index([userId, isActive])
   @@index([userId, cutoffDay])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
   @@map("credit_cards")
 }
 
 model Transaction {
-  id          String        @id @default(cuid())
-  userId      String
+  id     String @id @default(cuid())
+  userId String
 
   // Legacy fields (will be removed in cleanup migration)
-  type        String?       // 'income' | 'expense'
-  category    String?
+  type     String? // 'income' | 'expense'
+  category String?
 
   // New CatalogItem references
-  typeId      String?       // Reference to CatalogItem (transaction type)
-  categoryId  String?       // Reference to CatalogItem (transaction category)
+  typeId     String? // Reference to CatalogItem (transaction type)
+  categoryId String? // Reference to CatalogItem (transaction category)
 
   amount      Float
-  currency    String        @default("MXN") // "MXN" | "USD"
+  currency    String   @default("MXN") // "MXN" | "USD"
   description String?
-  date        DateTime      @default(now())
+  date        DateTime @default(now())
 
   // Financial account / credit card references
   fromAccountId String?
   creditCardId  String?
-  toAccountId   String?     // For transfers - logical reference only
+  toAccountId   String? // For transfers - logical reference only
 
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
-  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  typeItem        CatalogItem?       @relation("TransactionType", fields: [typeId], references: [id], onDelete: Restrict)
-  categoryItem    CatalogItem?       @relation("TransactionCategory", fields: [categoryId], references: [id], onDelete: Restrict)
-  fromAccount     FinancialAccount?  @relation("TransactionFromAccount", fields: [fromAccountId], references: [id], onDelete: SetNull)
-  creditCard      CreditCard?        @relation("TransactionCreditCard", fields: [creditCardId], references: [id], onDelete: SetNull)
-  audits          TransactionAudit[]
-  fiscalIncome    FiscalIncome?
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  typeItem     CatalogItem?       @relation("TransactionType", fields: [typeId], references: [id], onDelete: Restrict)
+  categoryItem CatalogItem?       @relation("TransactionCategory", fields: [categoryId], references: [id], onDelete: Restrict)
+  fromAccount  FinancialAccount?  @relation("TransactionFromAccount", fields: [fromAccountId], references: [id], onDelete: SetNull)
+  creditCard   CreditCard?        @relation("TransactionCreditCard", fields: [creditCardId], references: [id], onDelete: SetNull)
+  audits       TransactionAudit[]
+  fiscalIncome FiscalIncome?
 
   @@index([userId, date])
   @@index([userId, category])
@@ -434,16 +460,18 @@ model Transaction {
   @@index([typeId])
   @@index([fromAccountId])
   @@index([creditCardId])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
   @@map("transactions")
 }
 
 model TransactionAudit {
-  id            String   @id @default(cuid())
+  id            String      @id @default(cuid())
   transactionId String
   action        AuditAction
   oldValue      Json?
   newValue      Json?
-  changedAt     DateTime @default(now())
+  changedAt     DateTime    @default(now())
 
   transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
 
@@ -458,15 +486,15 @@ enum AuditAction {
 }
 
 model Investment {
-  id           String   @id @default(cuid())
-  userId       String
-  name         String
+  id     String @id @default(cuid())
+  userId String
+  name   String
 
   // Legacy field (will be removed in cleanup migration)
-  type         String?  // 'stock' | 'crypto' | 'bond' | 'real_estate'
+  type String? // 'stock' | 'crypto' | 'bond' | 'real_estate'
 
   // New CatalogItem reference
-  typeId       String?  // Reference to CatalogItem (investment type)
+  typeId String? // Reference to CatalogItem (investment type)
 
   amount       Float
   currentValue Float?
@@ -484,20 +512,21 @@ model Investment {
 }
 
 model Budget {
-  id        String   @id @default(cuid())
-  userId    String
+  id     String @id @default(cuid())
+  userId String
 
   // Legacy field (will be removed in cleanup migration)
-  category  String?
+  category String?
 
   // New CatalogItem reference
   categoryId String? // Reference to CatalogItem (budget category)
 
   limit     Float
   month     DateTime // YYYY-MM-01
-  spent     Float    @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  spent     Float     @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   categoryItem CatalogItem? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -505,6 +534,8 @@ model Budget {
   @@unique([userId, category, month])
   @@index([userId, month])
   @@index([categoryId])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
   @@map("budgets")
 }
 
@@ -521,11 +552,14 @@ model Meal {
   notes     String?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   foodItems FoodItem[]
 
   @@index([userId, date])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
   @@map("meals")
 }
 
@@ -537,38 +571,44 @@ enum MealType {
 }
 
 model FoodItem {
-  id          String   @id @default(cuid())
-  mealId      String
-  name        String
-  quantity    Float
-  unit        String   // g, ml, oz, cup, etc.
-  calories    Float?
-  protein     Float?   // grams
-  carbs       Float?   // grams
-  fats        Float?   // grams
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String    @id @default(cuid())
+  mealId    String
+  name      String
+  quantity  Float
+  unit      String // g, ml, oz, cup, etc.
+  calories  Float?
+  protein   Float? // grams
+  carbs     Float? // grams
+  fats      Float? // grams
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   meal Meal @relation(fields: [mealId], references: [id], onDelete: Cascade)
 
   @@index([mealId])
+  @@index([mealId, updatedAt])
+  @@index([mealId, deletedAt])
   @@map("food_items")
 }
 
 model NutritionGoal {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
   calories  Float
-  protein   Float    // grams
-  carbs     Float    // grams
-  fats      Float    // grams
-  date      DateTime @unique @default(now())
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  protein   Float // grams
+  carbs     Float // grams
+  fats      Float // grams
+  date      DateTime  @unique @default(now())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
   @@map("nutrition_goals")
 }
 
@@ -577,22 +617,22 @@ model NutritionGoal {
 // ============================================
 
 model MealTemplate {
-  id          String   @id @default(cuid())
-  userId      String?  // NULL = public template
+  id          String    @id @default(cuid())
+  userId      String? // NULL = public template
   name        String
   description String?
   mealType    MealType? // BREAKFAST | LUNCH | DINNER | SNACK
-  isPublic    Boolean  @default(false) // Public templates visible to all users
-  tags        String[] @default([]) // e.g., ["high-protein", "low-carb", "vegan"]
+  isPublic    Boolean   @default(false) // Public templates visible to all users
+  tags        String[]  @default([]) // e.g., ["high-protein", "low-carb", "vegan"]
 
   // Auto-calculated totals (sum of all items)
-  totalCalories Float   @default(0)
-  totalProtein  Float   @default(0)
-  totalCarbs    Float   @default(0)
-  totalFats     Float   @default(0)
+  totalCalories Float @default(0)
+  totalProtein  Float @default(0)
+  totalCarbs    Float @default(0)
+  totalFats     Float @default(0)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user      User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
   foodItems MealTemplateItem[]
@@ -604,19 +644,19 @@ model MealTemplate {
 }
 
 model MealTemplateItem {
-  id         String  @id @default(cuid())
+  id         String @id @default(cuid())
   templateId String
 
-  name       String
-  quantity   Float
-  unit       String   // g, ml, oz, cup, etc.
-  calories   Float?
-  protein    Float?   // grams
-  carbs      Float?   // grams
-  fats       Float?   // grams
-  sortOrder  Int     @default(0) // Order in template
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  name      String
+  quantity  Float
+  unit      String // g, ml, oz, cup, etc.
+  calories  Float?
+  protein   Float? // grams
+  carbs     Float? // grams
+  fats      Float? // grams
+  sortOrder Int      @default(0) // Order in template
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   template MealTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
@@ -629,9 +669,9 @@ model MealTemplateItem {
 // ============================================
 
 model FamilyMember {
-  id          String   @id @default(cuid())
-  userId      String
-  name        String
+  id     String @id @default(cuid())
+  userId String
+  name   String
 
   // Legacy field (will be removed in cleanup migration)
   relationship String
@@ -639,12 +679,13 @@ model FamilyMember {
   // New CatalogItem reference
   relationshipTypeId String? @map("relationship_type_id")
 
-  birthday    DateTime?
-  email       String?
-  phone       String?
-  notes       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  birthday  DateTime?
+  email     String?
+  phone     String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   relationshipType CatalogItem? @relation("FamilyRelationshipType", fields: [relationshipTypeId], references: [id], onDelete: Restrict)
@@ -653,11 +694,13 @@ model FamilyMember {
 
   @@index([userId])
   @@index([relationshipTypeId])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
   @@map("family_members")
 }
 
 model TimeLog {
-  id             String   @id @default(cuid())
+  id             String  @id @default(cuid())
   userId         String
   familyMemberId String?
   activity       String
@@ -665,11 +708,12 @@ model TimeLog {
   // New CatalogItem reference
   activityTypeId String? @map("activity_type_id")
 
-  duration       Int      // minutes
-  date           DateTime @default(now())
-  notes          String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  duration  Int // minutes
+  date      DateTime  @default(now())
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   familyMember FamilyMember? @relation(fields: [familyMemberId], references: [id], onDelete: SetNull)
@@ -677,25 +721,28 @@ model TimeLog {
 
   @@index([userId, date])
   @@index([activityTypeId])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
   @@map("time_logs")
 }
 
 model Event {
-  id             String   @id @default(cuid())
+  id             String  @id @default(cuid())
   userId         String
   familyMemberId String?
   title          String
   description    String?
 
   // New CatalogItem reference
-  categoryId     String? @map("category_id")
+  categoryId String? @map("category_id")
 
   date           DateTime
   location       String?
-  isRecurring    Boolean        @default(false)
+  isRecurring    Boolean         @default(false)
   recurrenceType RecurrenceType?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  deletedAt      DateTime?
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   familyMember FamilyMember? @relation(fields: [familyMemberId], references: [id], onDelete: SetNull)
@@ -703,6 +750,8 @@ model Event {
 
   @@index([userId, date])
   @@index([categoryId])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
   @@map("events")
 }
 
@@ -713,25 +762,28 @@ enum RecurrenceType {
 }
 
 model Reminder {
-  id        String    @id @default(cuid())
-  userId    String
-  title     String
+  id          String  @id @default(cuid())
+  userId      String
+  title       String
   description String?
 
   // New CatalogItem reference
-  categoryId  String? @map("category_id")
+  categoryId String? @map("category_id")
 
   dueDate   DateTime
   priority  Priority  @default(MEDIUM)
   completed Boolean   @default(false)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   category CatalogItem? @relation("ReminderCategory", fields: [categoryId], references: [id], onDelete: Restrict)
 
   @@index([userId, dueDate])
   @@index([categoryId])
+  @@index([userId, updatedAt])
+  @@index([userId, deletedAt])
   @@map("reminders")
 }
 
@@ -746,13 +798,13 @@ enum Priority {
 // ============================================
 
 model Notification {
-  id        String             @id @default(cuid())
+  id        String           @id @default(cuid())
   userId    String
   type      NotificationType
   title     String
   message   String
-  read      Boolean            @default(false)
-  createdAt DateTime           @default(now())
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -772,39 +824,39 @@ enum NotificationType {
 // ============================================
 
 model CatalogItem {
-  id          String   @id @default(cuid())
+  id String @id @default(cuid())
 
   // Identification
-  catalogType String   // 'transaction_category' | 'investment_type' | 'budget_category'
-  name        String   // Display name (e.g., "Food", "Restaurants")
-  slug        String   // URL-friendly identifier (e.g., "food", "restaurants")
-  description String?  // Optional description
+  catalogType String // 'transaction_category' | 'investment_type' | 'budget_category'
+  name        String // Display name (e.g., "Food", "Restaurants")
+  slug        String // URL-friendly identifier (e.g., "food", "restaurants")
+  description String? // Optional description
 
   // Hierarchy (Self-relation)
-  parentId    String?  // NULL for root level
-  level       Int      @default(0) // 0, 1, 2, or 3
+  parentId String? // NULL for root level
+  level    Int     @default(0) // 0, 1, 2, or 3
 
   // Ownership & Permissions
-  isSystem    Boolean  @default(false) // true = system category, false = user-specific
-  userId      String?  // NULL if isSystem=true, user's UUID if isSystem=false
+  isSystem Boolean @default(false) // true = system category, false = user-specific
+  userId   String? // NULL if isSystem=true, user's UUID if isSystem=false
 
   // UI/UX Enhancements
-  icon        String?  // Emoji or icon class (e.g., "🍔", "lucide-home")
-  color       String?  // Hex color for UI (e.g., "#FF5733")
-  sortOrder   Int      @default(0) // Display order
+  icon      String? // Emoji or icon class (e.g., "🍔", "lucide-home")
+  color     String? // Hex color for UI (e.g., "#FF5733")
+  sortOrder Int     @default(0) // Display order
 
   // Metadata & Soft Delete
-  metadata    Json?    // Flexible additional data
-  isActive    Boolean  @default(true) // Soft delete flag
+  metadata Json? // Flexible additional data
+  isActive Boolean @default(true) // Soft delete flag
 
   // Timestamps
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Relations
-  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parent      CatalogItem? @relation("CatalogItemHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
-  children    CatalogItem[] @relation("CatalogItemHierarchy")
+  user     User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent   CatalogItem?  @relation("CatalogItemHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children CatalogItem[] @relation("CatalogItemHierarchy")
 
   // Finance Module Relations
   transactionsAsType     Transaction[] @relation("TransactionType")
@@ -829,7 +881,7 @@ model CatalogItem {
   remindersAsCategory             Reminder[]     @relation("ReminderCategory")
 
   // Fiscal Module Relations
-  fiscalDeductionsAsCategory      FiscalDeduction[] @relation("FiscalDeductionCategory")
+  fiscalDeductionsAsCategory FiscalDeduction[] @relation("FiscalDeductionCategory")
 
   // Indexes
   @@unique([catalogType, slug, userId]) // Prevent duplicate slugs per catalog type per user
@@ -845,11 +897,11 @@ model CatalogItem {
 
 model AuditLog {
   id        String   @id @default(cuid())
-  userId    String?  // Nullable for failed login attempts
-  action    String   // LOGIN, LOGOUT, REGISTER, PASSWORD_CHANGE, LOGIN_FAILED, EMAIL_VERIFIED
+  userId    String? // Nullable for failed login attempts
+  action    String // LOGIN, LOGOUT, REGISTER, PASSWORD_CHANGE, LOGIN_FAILED, EMAIL_VERIFIED
   ipAddress String?
   userAgent String?  @db.Text
-  metadata  Json?    // Additional contextual information
+  metadata  Json? // Additional contextual information
   createdAt DateTime @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -865,21 +917,21 @@ model AuditLog {
 // ============================================
 
 model AICredential {
-  id        String   @id @default(cuid())
-  userId    String
+  id     String @id @default(cuid())
+  userId String
 
   // Credential Info
-  provider  AIProvider // GEMINI, OPENAI, CLAUDE, etc.
-  apiKey    String     @db.Text // Encrypted API key
-  label     String?    // Optional friendly name (e.g., "My Gemini Key")
+  provider AIProvider // GEMINI, OPENAI, CLAUDE, etc.
+  apiKey   String     @db.Text // Encrypted API key
+  label    String? // Optional friendly name (e.g., "My Gemini Key")
 
   // Status & Validation
-  isActive  Boolean    @default(true)
-  isValid   Boolean    @default(false) // Set to true after successful validation
+  isActive      Boolean   @default(true)
+  isValid       Boolean   @default(false) // Set to true after successful validation
   lastValidated DateTime?
 
   // Usage Tracking (optional, for future analytics)
-  usageCount Int      @default(0)
+  usageCount Int       @default(0)
   lastUsedAt DateTime?
 
   // Timestamps
@@ -946,17 +998,17 @@ enum OnchainDataSource {
 // ============================================
 
 model OnchainWallet {
-  id          String         @id @default(cuid())
-  userId      String
-  address     String         // 0x... Ethereum address
-  label       String         // User-friendly name
-  network     OnchainNetwork @default(ARBITRUM)
-  isActive    Boolean        @default(true)
-  lastSyncAt  DateTime?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  id         String         @id @default(cuid())
+  userId     String
+  address    String // 0x... Ethereum address
+  label      String // User-friendly name
+  network    OnchainNetwork @default(ARBITRUM)
+  isActive   Boolean        @default(true)
+  lastSyncAt DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
 
-  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions OnchainTransaction[]
   inventory    OnchainTokenInventory[]
 
@@ -966,14 +1018,14 @@ model OnchainWallet {
 }
 
 model OnchainTransaction {
-  id            String            @id @default(cuid())
-  walletId      String
-  txHash        String
-  blockNumber   Int
-  timestamp     DateTime
-  type          OnchainTxType     @default(UNKNOWN)
-  status        OnchainTxStatus   @default(RAW)
-  dataSource    OnchainDataSource
+  id          String            @id @default(cuid())
+  walletId    String
+  txHash      String
+  blockNumber Int
+  timestamp   DateTime
+  type        OnchainTxType     @default(UNKNOWN)
+  status      OnchainTxStatus   @default(RAW)
+  dataSource  OnchainDataSource
 
   // Token sold (outgoing)
   tokenSoldAddress  String?
@@ -988,17 +1040,17 @@ model OnchainTransaction {
   tokenBoughtPriceUSD Float?
 
   // Gas
-  gasFeeETH     Float?
-  gasFeeUSD     Float?
+  gasFeeETH Float?
+  gasFeeUSD Float?
 
   // Hyperliquid closed P&L (realized profit/loss from the exchange)
-  closedPnl     Float?
+  closedPnl Float?
 
   // Raw data from API
-  rawData       Json?
+  rawData Json?
 
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   wallet      OnchainWallet       @relation(fields: [walletId], references: [id], onDelete: Cascade)
   fiscalEvent OnchainFiscalEvent?
@@ -1011,13 +1063,13 @@ model OnchainTransaction {
 }
 
 model OnchainTokenInventory {
-  id              String @id @default(cuid())
+  id              String   @id @default(cuid())
   walletId        String
   tokenAddress    String
   tokenSymbol     String
-  totalAmount     Float  @default(0)
-  avgCostBasisUSD Float  @default(0)
-  avgCostBasisMXN Float  @default(0)
+  totalAmount     Float    @default(0)
+  avgCostBasisUSD Float    @default(0)
+  avgCostBasisMXN Float    @default(0)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -1029,8 +1081,8 @@ model OnchainTokenInventory {
 }
 
 model OnchainFiscalEvent {
-  id              String      @id @default(cuid())
-  transactionId   String      @unique
+  id              String       @id @default(cuid())
+  transactionId   String       @unique
   method          FiscalMethod @default(AVERAGE_COST)
   costBasisUSD    Float
   costBasisMXN    Float
@@ -1038,12 +1090,12 @@ model OnchainFiscalEvent {
   proceedsMXN     Float
   gainLossUSD     Float
   gainLossMXN     Float
-  gasFeeDeduction Float       @default(0)
-  closedPnlUSD    Float?      // Hyperliquid closed P&L (reference, not used for SAT calculation)
-  fiscalPeriod    String      // "2026-Q1", "2026-03", etc.
-  exchangeRate    Float       // USD/MXN rate at time of calculation
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  gasFeeDeduction Float        @default(0)
+  closedPnlUSD    Float? // Hyperliquid closed P&L (reference, not used for SAT calculation)
+  fiscalPeriod    String // "2026-Q1", "2026-03", etc.
+  exchangeRate    Float // USD/MXN rate at time of calculation
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   transaction OnchainTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
 
@@ -1076,14 +1128,14 @@ enum ArrendamientoDeductionMode {
 }
 
 model FiscalProfile {
-  id              String                      @id @default(cuid())
-  userId          String                      @unique
-  regimes         TaxRegime[]
-  rfc             String?
-  fiscalYear      Int                         @default(2026)
+  id                String                      @id @default(cuid())
+  userId            String                      @unique
+  regimes           TaxRegime[]
+  rfc               String?
+  fiscalYear        Int                         @default(2026)
   arrendamientoMode ArrendamientoDeductionMode?
-  createdAt       DateTime                    @default(now())
-  updatedAt       DateTime                    @updatedAt
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1091,21 +1143,21 @@ model FiscalProfile {
 }
 
 model FiscalIncome {
-  id              String              @id @default(cuid())
-  userId          String
-  regime          TaxRegime
-  source          FiscalIncomeSource  @default(MANUAL)
-  transactionId   String?             @unique
-  description     String
-  grossAmount     Float
-  isrWithheld     Float               @default(0)
-  netAmount       Float
-  payerName       String?
-  payerRfc        String?
-  period          DateTime            // YYYY-MM-01
-  date            DateTime            @default(now())
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  id            String             @id @default(cuid())
+  userId        String
+  regime        TaxRegime
+  source        FiscalIncomeSource @default(MANUAL)
+  transactionId String?            @unique
+  description   String
+  grossAmount   Float
+  isrWithheld   Float              @default(0)
+  netAmount     Float
+  payerName     String?
+  payerRfc      String?
+  period        DateTime // YYYY-MM-01
+  date          DateTime           @default(now())
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
@@ -1116,19 +1168,19 @@ model FiscalIncome {
 }
 
 model FiscalDeduction {
-  id              String    @id @default(cuid())
-  userId          String
-  categoryId      String
-  regime          TaxRegime?  // null = deducción personal (aplica a todos)
-  description     String
-  amount          Float
-  receiptNumber   String?
-  payeeName       String?
-  payeeRfc        String?
-  period          DateTime  // YYYY-MM-01
-  date            DateTime  @default(now())
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id            String     @id @default(cuid())
+  userId        String
+  categoryId    String
+  regime        TaxRegime? // null = deducción personal (aplica a todos)
+  description   String
+  amount        Float
+  receiptNumber String?
+  payeeName     String?
+  payeeRfc      String?
+  period        DateTime // YYYY-MM-01
+  date          DateTime   @default(now())
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
   user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   category CatalogItem @relation("FiscalDeductionCategory", fields: [categoryId], references: [id], onDelete: Restrict)
@@ -1140,29 +1192,65 @@ model FiscalDeduction {
 }
 
 model FiscalIsrCalculation {
-  id              String   @id @default(cuid())
-  userId          String
-  period          DateTime // YYYY-MM-01 or YYYY-01-01 for annual
-  isAnnual        Boolean  @default(false)
-  totalIncome     Float
-  totalDeductions Float
-  taxableBase     Float
-  lowerLimit      Float
-  surplus         Float
-  surplusRate     Float
-  surplusTax      Float
-  fixedFee        Float
-  grossIsr        Float
-  totalWithheld   Float
-  previousPayments Float   @default(0)
-  isrPayable      Float
-  isrInFavor      Float    @default(0)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id               String   @id @default(cuid())
+  userId           String
+  period           DateTime // YYYY-MM-01 or YYYY-01-01 for annual
+  isAnnual         Boolean  @default(false)
+  totalIncome      Float
+  totalDeductions  Float
+  taxableBase      Float
+  lowerLimit       Float
+  surplus          Float
+  surplusRate      Float
+  surplusTax       Float
+  fixedFee         Float
+  grossIsr         Float
+  totalWithheld    Float
+  previousPayments Float    @default(0)
+  isrPayable       Float
+  isrInFavor       Float    @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, period, isAnnual])
   @@index([userId, period])
   @@map("fiscal_isr_calculations")
+}
+
+// ============================================
+// MOBILE SYNC MODELS
+// ============================================
+
+model SyncDevice {
+  id                 String    @id // UUID v4 generado en el cliente
+  userId             String
+  platform           String // "android" | "ios"
+  deviceName         String?
+  appVersion         String?
+  userAgent          String?
+  currentTokenFamily String? // rotación refresh tokens
+  lastSyncAt         DateTime?
+  lastPushedAt       DateTime?
+  lastLoginAt        DateTime  @default(now())
+  revokedAt          DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, revokedAt])
+  @@map("sync_devices")
+}
+
+model SyncOperationLog {
+  opId      String   @id
+  deviceId  String
+  serverId  String?
+  appliedAt DateTime @default(now())
+
+  @@index([deviceId, appliedAt])
+  @@map("sync_operation_log")
 }
