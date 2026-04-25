@@ -13,6 +13,7 @@ export interface LastPerformance {
     sets: number
     reps: number
     weight: number | null
+    weightUnit: string
     volume: number
     workoutName: string
     workoutId: string
@@ -74,6 +75,7 @@ export async function getLastExercisePerformance(
       sets: lastExercise.sets,
       reps: lastExercise.reps,
       weight,
+      weightUnit: lastExercise.weightUnit,
       volume,
       workoutName: lastExercise.workout.name,
       workoutId: lastExercise.workout.id,

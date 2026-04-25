@@ -26,6 +26,7 @@ interface Exercise {
   sets: number
   reps: number
   weight?: number | null
+  weightUnit?: string
 }
 
 interface Workout {
@@ -184,7 +185,7 @@ export default function WorkoutList({ workouts }: WorkoutListProps) {
                         </span>
                         <span className="text-sm text-gray-600 dark:text-gray-400">
                           {exercise.sets} x {exercise.reps}
-                          {exercise.weight != null && exercise.weight > 0 && ` @ ${exercise.weight}kg`}
+                          {exercise.weight != null && exercise.weight > 0 && ` @ ${exercise.weight}${exercise.weightUnit ?? "kg"}`}
                         </span>
                       </div>
                     ))}

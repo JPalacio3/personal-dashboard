@@ -42,6 +42,7 @@ export async function GET(request: NextRequest, context: RouteParams) {
             sets: lastPerformance.lastWorkout.sets,
             reps: lastPerformance.lastWorkout.reps,
             weight: lastPerformance.lastWorkout.weight,
+            weightUnit: lastPerformance.lastWorkout.weightUnit,
             volume: lastPerformance.lastWorkout.volume,
             workoutName: lastPerformance.lastWorkout.workoutName,
             muscleGroupId: lastPerformance.lastWorkout.muscleGroupId,
@@ -50,6 +51,7 @@ export async function GET(request: NextRequest, context: RouteParams) {
         : null,
       personalRecord: {
         maxWeight: personalRecord.maxWeight.value,
+        maxWeightUnit: personalRecord.maxWeight.unit,
         maxWeightDate: personalRecord.maxWeight.date?.toISOString() || null,
         maxVolume: personalRecord.maxVolume.value,
         maxVolumeDate: personalRecord.maxVolume.date?.toISOString() || null,

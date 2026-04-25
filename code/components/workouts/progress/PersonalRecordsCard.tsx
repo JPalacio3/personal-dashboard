@@ -4,6 +4,7 @@ import { TrophyIcon } from "@heroicons/react/24/outline"
 
 interface PersonalRecordsData {
   maxWeight: number | null
+  maxWeightUnit?: string | null
   maxWeightDate: string | null
   maxVolume: number
   maxVolumeDate: string | null
@@ -51,7 +52,7 @@ export default function PersonalRecordsCard({ records, visible }: PersonalRecord
           <div className="bg-white dark:bg-gray-800 rounded-lg p-3 border border-yellow-200 dark:border-yellow-700">
             <p className="text-xs text-gray-500 dark:text-gray-400">Peso Máximo</p>
             <p className="text-xl font-bold text-yellow-700 dark:text-yellow-300">
-              {records.maxWeight} kg
+              {records.maxWeight} {records.maxWeightUnit ?? "kg"}
             </p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
               {formatDate(records.maxWeightDate)}
