@@ -6,6 +6,7 @@
  */
 
 import { prisma } from "@/lib/db/prisma"
+import { getUtilization } from "@/lib/finance/cc-optimizer"
 
 export interface CardRecommendation {
   id: string
@@ -18,6 +19,9 @@ export interface CardRecommendation {
   isAfterCutoff: boolean
   cutoffDay: number
   paymentDay: number
+  // A4: utilization signals
+  utilizationRatio: number
+  utilizationLevel: "healthy" | "warning" | "danger"
 }
 
 /**
@@ -97,18 +101,23 @@ export async function getTop3CardsForPurchase(userId: string): Promise<CardRecom
 
   const recommendations: CardRecommendation[] = cards
     .filter((card) => card.creditLimit - card.currentBalance > 0)
-    .map((card) => ({
-      id: card.id,
-      name: card.name,
-      color: card.color,
-      creditLimit: card.creditLimit,
-      currentBalance: card.currentBalance,
-      availableCredit: card.creditLimit - card.currentBalance,
-      daysToPayment: calculateDaysToPayment(card.cutoffDay, card.paymentDay, today),
-      isAfterCutoff: isAfterCutoff(card.cutoffDay, today),
-      cutoffDay: card.cutoffDay,
-      paymentDay: card.paymentDay,
-    }))
+    .map((card) => {
+      const util = getUtilization(card.currentBalance, card.creditLimit)
+      return {
+        id: card.id,
+        name: card.name,
+        color: card.color,
+        creditLimit: card.creditLimit,
+        currentBalance: card.currentBalance,
+        availableCredit: card.creditLimit - card.currentBalance,
+        daysToPayment: calculateDaysToPayment(card.cutoffDay, card.paymentDay, today),
+        isAfterCutoff: isAfterCutoff(card.cutoffDay, today),
+        cutoffDay: card.cutoffDay,
+        paymentDay: card.paymentDay,
+        utilizationRatio: util.ratio,
+        utilizationLevel: util.level,
+      }
+    })
     .sort((a, b) => b.daysToPayment - a.daysToPayment)
 
   return recommendations.slice(0, 3)

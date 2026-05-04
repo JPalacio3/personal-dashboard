@@ -42,6 +42,10 @@ export const CreditCardSchema = z.object({
   paymentDay: z.number().int().min(1).max(31),
   icon: z.string().max(10).optional().nullable(),
   color: z.string().max(10).optional().nullable(),
+  // A4: payment optimizer (opcionales — defaults razonables si no se proveen)
+  minimumPaymentRate: z.number().min(0).max(1).optional(),
+  lastStatementBalance: z.number().min(0).optional().nullable(),
+  lastStatementDate: z.string().or(z.date()).optional().nullable(),
 })
 
 // Investment Schema (using CatalogItems)
