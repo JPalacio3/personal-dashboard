@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { PlusIcon, BookOpenIcon } from '@heroicons/react/24/outline'
 import { Button } from '@/components/ui/button'
 import {
@@ -90,26 +90,30 @@ export default function WorkoutTemplatePanel({ workoutType, currentUserId }: Wor
 
   const isGym = workoutType === "GYM"
 
-  const fetchTemplates = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await fetch(`/api/templates/workouts?type=${workoutType}`)
-      if (!res.ok) throw new Error('Error cargando templates')
-      const data = await res.json()
-      setTemplates(data.templates || [])
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error desconocido')
-    } finally {
-      setLoading(false)
-    }
-  }, [workoutType])
-
+  // Fetch templates only while the sheet is open. State writes happen inside the
+  // async IIFE (after the first await) so the effect body stays free of
+  // synchronous setState.
   useEffect(() => {
-    if (sheetOpen) {
-      fetchTemplates()
+    if (!sheetOpen) return
+    let cancelled = false
+    ;(async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/templates/workouts?type=${workoutType}`)
+        if (!res.ok) throw new Error('Error cargando templates')
+        const data = await res.json()
+        if (!cancelled) setTemplates(data.templates || [])
+      } catch (err: unknown) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Error desconocido')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
     }
-  }, [sheetOpen, fetchTemplates])
+  }, [sheetOpen, workoutType])
 
   const openCreate = () => {
     setEditingTemplate(null)

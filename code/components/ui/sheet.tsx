@@ -6,6 +6,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { useRadixPortalContainer } from "@/lib/hooks/useRadixPortalContainer"
 
 const Sheet = SheetPrimitive.Root
 
@@ -17,11 +18,7 @@ const SheetPortal = ({
   children,
   ...props
 }: SheetPrimitive.DialogPortalProps) => {
-  const [container, setContainer] = React.useState<HTMLElement | null>(null)
-
-  React.useEffect(() => {
-    setContainer(document.getElementById("radix-portal-root"))
-  }, [])
+  const container = useRadixPortalContainer()
 
   return (
     <SheetPrimitive.Portal container={container} {...props}>

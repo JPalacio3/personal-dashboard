@@ -16,21 +16,20 @@ export default function ResetPasswordForm() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [loading, setLoading] = useState(false)
-  const [validating, setValidating] = useState(true)
+  // No token = nothing to validate; resolve synchronously via initial state.
+  const [validating, setValidating] = useState(() => !!token)
   const [valid, setValid] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useState(() =>
+    token ? "" : "Enlace inválido. No se encontró el token.",
+  )
   const [success, setSuccess] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
   const { showDialog, confirmNavigation, cancelNavigation } =
     useUnsavedChanges(hasChanges)
 
-  // Validate token on mount
+  // Validate token on mount (only when present).
   useEffect(() => {
-    if (!token) {
-      setValidating(false)
-      setError("Enlace inválido. No se encontró el token.")
-      return
-    }
+    if (!token) return
 
     fetch(`/api/auth/reset-password?token=${encodeURIComponent(token)}`)
       .then((res) => res.json())

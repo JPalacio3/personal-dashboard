@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useForm, Controller, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -29,6 +29,7 @@ import WeightSelect from '@/components/ui/weight-select'
 import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog'
 import { useUnsavedChanges } from '@/lib/hooks/useUnsavedChanges'
 import { useKeyboardVisible } from '@/lib/hooks/useKeyboardVisible'
+import { useIsClient } from '@/lib/hooks/useIsClient'
 
 const exerciseSchema = z.object({
   exerciseTypeId: z.string().nullable(),
@@ -139,10 +140,7 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
   // the real viewport instead of the transformed DialogContent (shadcn applies
   // `translate-*` which creates a containing block for fixed descendants — in
   // Brave this makes the FAB land at the top of the screen instead of bottom).
-  const [portalMounted, setPortalMounted] = useState(false)
-  useEffect(() => {
-    setPortalMounted(true)
-  }, [])
+  const portalMounted = useIsClient()
 
   // Opens the AccordionItem at the given index and scrolls it into view.
   // Uses a data attribute instead of relying on the new field.id (which isn't
@@ -195,13 +193,12 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
     openAndScrollToIndex(newIndex)
   }
 
-  // When submit fails, auto-expand any exercise that has validation errors
-  // and scroll to the first one so the user can see what's wrong.
-  // Triggered by submitCount changes so the ref access stays in an effect.
-  const submitCount = form.formState.submitCount
-  const isSubmitSuccessful = form.formState.isSubmitSuccessful
-  useEffect(() => {
-    if (submitCount === 0 || isSubmitSuccessful) return
+  // When submit fails, auto-expand any exercise that has validation errors and
+  // scroll to the first one. Hooked into react-hook-form's onInvalid callback
+  // (see <form onSubmit> below) so the state update happens in an event handler
+  // rather than in an effect. Wrapped in useCallback so the React Compiler can
+  // see that the ref access only happens inside an event handler.
+  const handleInvalidSubmit = useCallback(() => {
     const exErrs = form.formState.errors.exercises as
       | Record<number, unknown>
       | undefined
@@ -225,8 +222,7 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
         el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }, 50)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [submitCount, isSubmitSuccessful])
+  }, [fields, form.formState.errors.exercises])
 
   const addTag = () => {
     if (!tagInput.trim()) return
@@ -242,7 +238,11 @@ export default function GymTemplateForm({ initialData, onSubmit, onCancel, loadi
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    // react-hook-form's handleSubmit only calls onInvalid during the submit
+    // event, never during render — so the ref read inside handleInvalidSubmit
+    // is safe. The static analyzer can't see through handleSubmit.
+    // eslint-disable-next-line react-hooks/refs
+    <form onSubmit={form.handleSubmit(onSubmit, handleInvalidSubmit)} className="space-y-4">
       {/* Name */}
       <div>
         <Label>Nombre *</Label>

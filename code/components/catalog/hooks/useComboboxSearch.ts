@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { CatalogType, ComboboxSearchResult } from '@/lib/catalog/types'
 
 interface UseComboboxSearchOptions {
@@ -20,51 +20,41 @@ export function useComboboxSearch(
   } = options
 
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<ComboboxSearchResult[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // Raw fetch state. Display layer below derives "empty when query is too short"
+  // so the effect never has to setState synchronously to reset the UI.
+  const [rawResults, setRawResults] = useState<ComboboxSearchResult[]>([])
+  const [rawError, setRawError] = useState<string | null>(null)
+  const [rawLoading, setRawLoading] = useState(false)
   const [hasMore, setHasMore] = useState(false)
 
   const abortControllerRef = useRef<AbortController | null>(null)
   const cacheRef = useRef<Map<string, ComboboxSearchResult[]>>(new Map())
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null)
 
-  const search = useCallback(async (searchQuery: string) => {
-    // Clear previous timer
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current)
-    }
+  const isQueryValid = query.length >= minLength
 
-    // Reset if query too short
-    if (searchQuery.length < minLength) {
-      setResults([])
-      setError(null)
-      setLoading(false)
+  // Debounced fetch: only fires when query is long enough; cleanup cancels both
+  // the debounce timer and any in-flight request.
+  useEffect(() => {
+    if (!isQueryValid) return
+
+    const cacheKey = `${catalogType}:${query}:${parentId || 'null'}`
+    if (enableCache && cacheRef.current.has(cacheKey)) {
+      setRawResults(cacheRef.current.get(cacheKey)!)
+      setRawLoading(false)
       return
     }
 
-    // Debounce
-    debounceTimerRef.current = setTimeout(async () => {
-      // Check cache
-      const cacheKey = `${catalogType}:${searchQuery}:${parentId || 'null'}`
-      if (enableCache && cacheRef.current.has(cacheKey)) {
-        setResults(cacheRef.current.get(cacheKey)!)
-        setLoading(false)
-        return
-      }
-
-      // Abort previous request
+    const timer = setTimeout(async () => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort()
       }
-
       abortControllerRef.current = new AbortController()
-      setLoading(true)
-      setError(null)
+      setRawLoading(true)
+      setRawError(null)
 
       try {
         const params = new URLSearchParams({
-          q: searchQuery,
+          q: query,
           catalogType,
           limit: '20'
         })
@@ -79,32 +69,36 @@ export function useComboboxSearch(
         }
 
         const data = await response.json()
-        setResults(data.results || [])
+        setRawResults(data.results || [])
         setHasMore(data.hasMore || false)
 
-        // Cache results
         if (enableCache) {
           cacheRef.current.set(cacheKey, data.results || [])
         }
       } catch (err: unknown) {
         if (err instanceof DOMException && err.name === 'AbortError') {
+          // expected on rapid retype; ignore
         } else {
-          setError(err instanceof Error ? err.message : 'Search error')
-          setResults([])
+          setRawError(err instanceof Error ? err.message : 'Search error')
+          setRawResults([])
         }
       } finally {
-        setLoading(false)
+        setRawLoading(false)
       }
     }, debounceMs)
-  }, [catalogType, parentId, minLength, debounceMs, enableCache])
 
-  useEffect(() => {
-    search(query)
-  }, [query, search])
+    return () => clearTimeout(timer)
+  }, [query, catalogType, parentId, minLength, debounceMs, enableCache, isQueryValid])
 
   const clearCache = useCallback(() => {
     cacheRef.current.clear()
   }, [])
+
+  // Derived display state: when the query is too short to fetch, surface a clean
+  // empty/no-error/idle view without writing to state.
+  const results = isQueryValid ? rawResults : []
+  const error = isQueryValid ? rawError : null
+  const loading = isQueryValid && rawLoading
 
   return {
     query,
@@ -112,7 +106,7 @@ export function useComboboxSearch(
     results,
     loading,
     error,
-    hasMore,
+    hasMore: isQueryValid ? hasMore : false,
     clearCache
   }
 }

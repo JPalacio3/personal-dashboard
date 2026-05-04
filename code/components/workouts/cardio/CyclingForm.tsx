@@ -1,6 +1,6 @@
 "use client"
 
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useState } from "react"
@@ -74,6 +74,9 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
       avgHeartRate: workout?.cardioSession?.avgHeartRate || undefined,
     },
   })
+
+  // Subscribe via useWatch (compiler-safe alternative to form.watch).
+  const watched = useWatch({ control: form.control })
 
   const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
     useUnsavedChanges(form.formState.isDirty)
@@ -170,7 +173,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
           <div>
             <Label>Duracion (min) <HelpTooltip text="Tiempo total de rodada en minutos. Rango recomendado: 30-180 min." /></Label>
             <NativeNumberSelect
-              value={form.watch("duration") ?? ""}
+              value={watched.duration ?? ""}
               onValueChange={(v) => form.setValue("duration", Number(v), { shouldDirty: true })}
               min={5}
               max={240}
@@ -225,7 +228,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
           <div>
             <Label>Desnivel (m) <HelpTooltip text="Metros de elevacion total ganados. Rutas planas: 0-100 m, montaña: 500-2000+ m." /></Label>
             <NativeNumberSelect
-              value={form.watch("elevationGain") ?? ""}
+              value={watched.elevationGain ?? ""}
               onValueChange={(v) => form.setValue("elevationGain", Number(v), { shouldDirty: true })}
               min={0}
               max={2000}
@@ -240,7 +243,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
           <div>
             <Label>FC Promedio (bpm) <HelpTooltip text="Frecuencia cardiaca promedio. Rango tipico: 120-170 bpm dependiendo de la intensidad." /></Label>
             <NativeNumberSelect
-              value={form.watch("avgHeartRate") ?? ""}
+              value={watched.avgHeartRate ?? ""}
               onValueChange={(v) => form.setValue("avgHeartRate", Number(v), { shouldDirty: true })}
               min={60}
               max={220}
@@ -252,7 +255,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
           <div>
             <Label>Calorias (kcal) <HelpTooltip text="Estimacion de calorias quemadas. Rango tipico: 300-1000 kcal por hora en ciclismo." /></Label>
             <NativeNumberSelect
-              value={form.watch("caloriesBurned") ?? ""}
+              value={watched.caloriesBurned ?? ""}
               onValueChange={(v) => form.setValue("caloriesBurned", Number(v), { shouldDirty: true })}
               min={50}
               max={2000}

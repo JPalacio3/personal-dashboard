@@ -1,6 +1,6 @@
 "use client"
 
-import { useForm, useFieldArray } from "react-hook-form"
+import { useForm, useFieldArray, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useState } from "react"
@@ -108,6 +108,9 @@ export default function MealForm({ meal }: MealFormProps) {
       })) || [{ ...emptyFoodItem }],
     },
   })
+
+  // Subscribe via useWatch (compiler-safe alternative to form.watch).
+  const watchedMealType = useWatch({ control: form.control, name: "mealType" })
 
   const { showDialog, confirmNavigation, cancelNavigation } =
     useUnsavedChanges(form.formState.isDirty)
@@ -250,7 +253,7 @@ export default function MealForm({ meal }: MealFormProps) {
           <div>
             <Label>Tipo * <HelpTooltip text="Momento del dia: Desayuno, Almuerzo, Cena o Merienda. Ayuda a organizar tus comidas diarias." /></Label>
             <Select
-              value={form.watch("mealType")}
+              value={watchedMealType}
               onValueChange={(v) => form.setValue("mealType", v as MealFormData["mealType"])}
             >
               <SelectTrigger className="mt-1">

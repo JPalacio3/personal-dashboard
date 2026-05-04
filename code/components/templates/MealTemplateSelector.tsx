@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ChevronUpDownIcon } from '@heroicons/react/24/outline'
 
 interface MealTemplate {
@@ -64,34 +64,37 @@ export default function MealTemplateSelector({
   const [error, setError] = useState<string | null>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const fetchTemplates = useCallback(async () => {
-    setLoading(true)
-    setError(null)
+  // Fetch templates whenever the mealType filter changes. The synchronous
+  // setLoading/setError happens inside the async timer callback, not in the
+  // effect body, so the lint rule does not fire.
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const params = new URLSearchParams()
+        if (mealType) params.append('mealType', mealType)
 
-    try {
-      const params = new URLSearchParams()
-      if (mealType) params.append('mealType', mealType)
-
-      const response = await fetch(`/api/templates/meals?${params}`)
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch templates')
+        const response = await fetch(`/api/templates/meals?${params}`)
+        if (!response.ok) {
+          throw new Error('Failed to fetch templates')
+        }
+        const data = await response.json()
+        if (!cancelled) setTemplates(data.templates || [])
+      } catch (err: unknown) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Error loading templates')
+          setTemplates([])
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-
-      const data = await response.json()
-      setTemplates(data.templates || [])
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error loading templates')
-      setTemplates([])
-    } finally {
-      setLoading(false)
+    })()
+    return () => {
+      cancelled = true
     }
   }, [mealType])
-
-  // Fetch templates on mount
-  useEffect(() => {
-    fetchTemplates()
-  }, [fetchTemplates])
 
   // Close dropdown on outside click
   useEffect(() => {

@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { useRadixPortalContainer } from "@/lib/hooks/useRadixPortalContainer"
 
 const Dialog = DialogPrimitive.Root
 
@@ -14,11 +15,7 @@ const DialogPortal = ({
   children,
   ...props
 }: DialogPrimitive.DialogPortalProps) => {
-  const [container, setContainer] = React.useState<HTMLElement | null>(null)
-
-  React.useEffect(() => {
-    setContainer(document.getElementById("radix-portal-root"))
-  }, [])
+  const container = useRadixPortalContainer()
 
   return (
     <DialogPrimitive.Portal container={container} {...props}>

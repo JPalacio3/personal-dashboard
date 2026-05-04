@@ -1,6 +1,6 @@
 "use client"
 
-import { useForm, useFieldArray } from "react-hook-form"
+import { useForm, useFieldArray, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useState } from "react"
@@ -127,8 +127,12 @@ export default function WorkoutForm({ workout, onCancel }: WorkoutFormProps) {
     name: "exercises"
   })
 
-  // Watch exercise type IDs for QuickAddBar
-  const exerciseTypeIds = form.watch("exercises")?.map(e => e.exerciseTypeId).filter(Boolean) || []
+  // Watch exercise type IDs for QuickAddBar (useWatch is compiler-safe).
+  const watchedExercises = useWatch({ control: form.control, name: "exercises" })
+  const exerciseTypeIds: string[] =
+    watchedExercises
+      ?.map((e: { exerciseTypeId: string | null }) => e.exerciseTypeId)
+      .filter((id: string | null): id is string => Boolean(id)) || []
 
   const addExercise = () => {
     append({ ...emptyExercise })

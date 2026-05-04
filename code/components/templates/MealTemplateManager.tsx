@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from 'react'
-import { useForm, useFieldArray } from 'react-hook-form'
+import { useForm, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { PlusIcon, TrashIcon, PencilIcon, XMarkIcon } from '@heroicons/react/24/outline'
@@ -101,23 +101,27 @@ export default function MealTemplateManager() {
     name: 'foodItems'
   })
 
+  // Initial fetch on mount: state writes happen after the first await yields,
+  // so the effect body stays free of synchronous setState. CRUD handlers update
+  // the list directly via setTemplates, so no refetch helper is needed.
   useEffect(() => {
-    fetchTemplates()
-  }, [])
-
-  const fetchTemplates = async () => {
-    setLoading(true)
-    try {
-      const response = await fetch('/api/templates/meals')
-      if (!response.ok) throw new Error('Failed to fetch templates')
-      const data = await response.json()
-      setTemplates(data.templates || [])
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unknown error')
-    } finally {
-      setLoading(false)
+    let cancelled = false
+    ;(async () => {
+      try {
+        const response = await fetch('/api/templates/meals')
+        if (!response.ok) throw new Error('Failed to fetch templates')
+        const data = await response.json()
+        if (!cancelled) setTemplates(data.templates || [])
+      } catch (err: unknown) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Unknown error')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
     }
-  }
+  }, [])
 
   const openCreateDialog = () => {
     setEditingTemplate(null)
@@ -230,18 +234,22 @@ export default function MealTemplateManager() {
     form.setValue('tags', currentTags.filter(t => t !== tag))
   }
 
-  // Calculate totals
-  const calculateTotals = () => {
-    const items = form.watch('foodItems')
-    return items.reduce((acc, item) => ({
-      calories: acc.calories + (item.calories || 0),
-      protein: acc.protein + (item.protein || 0),
-      carbs: acc.carbs + (item.carbs || 0),
-      fats: acc.fats + (item.fats || 0)
-    }), { calories: 0, protein: 0, carbs: 0, fats: 0 })
-  }
+  // Calculate totals via useWatch (compiler-safe; subscribes to form changes).
+  const watchedFoodItems = useWatch({ control: form.control, name: 'foodItems' })
+  const watchedMealType = useWatch({ control: form.control, name: 'mealType' })
+  const watchedTags = useWatch({ control: form.control, name: 'tags' })
 
-  const totals = showDialog ? calculateTotals() : null
+  const totals = showDialog
+    ? (watchedFoodItems || []).reduce(
+        (acc, item) => ({
+          calories: acc.calories + (item.calories || 0),
+          protein: acc.protein + (item.protein || 0),
+          carbs: acc.carbs + (item.carbs || 0),
+          fats: acc.fats + (item.fats || 0),
+        }),
+        { calories: 0, protein: 0, carbs: 0, fats: 0 },
+      )
+    : null
 
   return (
     <div className="space-y-6">
@@ -370,7 +378,7 @@ export default function MealTemplateManager() {
               <div>
                 <Label>Tipo de Comida</Label>
                 <Select
-                  value={form.watch('mealType') || ''}
+                  value={watchedMealType || ''}
                   onValueChange={(val) => form.setValue('mealType', val as "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK", { shouldValidate: true })}
                 >
                   <SelectTrigger className="mt-1">
@@ -414,7 +422,7 @@ export default function MealTemplateManager() {
                   </Button>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {form.watch('tags').map((tag, idx) => (
+                  {(watchedTags || []).map((tag, idx) => (
                     <span key={idx} className="px-2 py-1 text-sm rounded bg-blue-100 text-blue-800 flex items-center gap-1">
                       #{tag}
                       <button

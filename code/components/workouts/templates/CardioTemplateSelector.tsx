@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ChevronUpDownIcon } from '@heroicons/react/24/outline'
 
 type CardioType = "SWIMMING" | "RUNNING" | "CYCLING"
@@ -75,25 +75,29 @@ export default function CardioTemplateSelector({
   const [error, setError] = useState<string | null>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const fetchTemplates = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await fetch(`/api/templates/workouts?type=${workoutType}`)
-      if (!res.ok) throw new Error('Error cargando templates')
-      const data = await res.json()
-      setTemplates(data.templates || [])
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error desconocido')
-      setTemplates([])
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/templates/workouts?type=${workoutType}`)
+        if (!res.ok) throw new Error('Error cargando templates')
+        const data = await res.json()
+        if (!cancelled) setTemplates(data.templates || [])
+      } catch (err: unknown) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Error desconocido')
+          setTemplates([])
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
     }
   }, [workoutType])
-
-  useEffect(() => {
-    fetchTemplates()
-  }, [fetchTemplates])
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

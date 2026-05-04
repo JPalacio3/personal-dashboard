@@ -68,10 +68,10 @@ export default function ExerciseHistory({
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (!exerciseTypeId) {
-      setData(null)
-      return
-    }
+    // No exerciseTypeId → component renders null below; stale `data` is
+    // inert because the consumer only reads it via the early-return-guarded
+    // render path.
+    if (!exerciseTypeId) return
 
     const fetchData = async () => {
       setLoading(true)

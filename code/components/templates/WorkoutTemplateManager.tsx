@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from 'react'
-import { useForm, Controller, useFieldArray } from 'react-hook-form'
+import { useForm, Controller, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { PlusIcon, TrashIcon, PencilIcon, XMarkIcon } from '@heroicons/react/24/outline'
@@ -98,23 +98,31 @@ export default function WorkoutTemplateManager() {
     name: 'exercises'
   })
 
-  useEffect(() => {
-    fetchTemplates()
-  }, [])
+  // Subscribe via useWatch (compiler-safe alternative to form.watch).
+  const watchedDifficulty = useWatch({ control: form.control, name: 'difficulty' })
+  const watchedTags = useWatch({ control: form.control, name: 'tags' })
 
-  const fetchTemplates = async () => {
-    setLoading(true)
-    try {
-      const response = await fetch('/api/templates/workouts')
-      if (!response.ok) throw new Error('Failed to fetch templates')
-      const data = await response.json()
-      setTemplates(data.templates || [])
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unknown error')
-    } finally {
-      setLoading(false)
+  // Initial fetch on mount: state writes happen after the first await yields.
+  // CRUD handlers update the list directly via setTemplates, so no refetch
+  // helper is needed.
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const response = await fetch('/api/templates/workouts')
+        if (!response.ok) throw new Error('Failed to fetch templates')
+        const data = await response.json()
+        if (!cancelled) setTemplates(data.templates || [])
+      } catch (err: unknown) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Unknown error')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
     }
-  }
+  }, [])
 
   const openCreateDialog = () => {
     setEditingTemplate(null)
@@ -344,7 +352,7 @@ export default function WorkoutTemplateManager() {
               <div>
                 <Label>Dificultad</Label>
                 <Select
-                  value={form.watch('difficulty') || ''}
+                  value={watchedDifficulty || ''}
                   onValueChange={(val) => form.setValue('difficulty', val as "BEGINNER" | "INTERMEDIATE" | "ADVANCED", { shouldValidate: true })}
                 >
                   <SelectTrigger className="mt-1">
@@ -387,7 +395,7 @@ export default function WorkoutTemplateManager() {
                   </Button>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {form.watch('tags').map((tag, idx) => (
+                  {(watchedTags || []).map((tag, idx) => (
                     <span key={idx} className="px-2 py-1 text-sm rounded bg-blue-100 text-blue-800 flex items-center gap-1">
                       #{tag}
                       <button

@@ -1,6 +1,6 @@
 "use client"
 
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useState } from "react"
@@ -89,6 +89,9 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
       avgHeartRate: workout?.cardioSession?.avgHeartRate || undefined,
     },
   })
+
+  // Subscribe via useWatch (compiler-safe alternative to form.watch).
+  const watched = useWatch({ control: form.control })
 
   const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
     useUnsavedChanges(form.formState.isDirty)
@@ -185,7 +188,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
           <div>
             <Label>Duracion (min) <HelpTooltip text="Tiempo total en la alberca en minutos. Rango recomendado: 30-60 min." /></Label>
             <NativeNumberSelect
-              value={form.watch("duration") ?? ""}
+              value={watched.duration ?? ""}
               onValueChange={(v) => form.setValue("duration", Number(v), { shouldDirty: true })}
               min={5}
               max={120}
@@ -204,7 +207,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
           <div>
             <Label>Distancia (m) <HelpTooltip text="Distancia total nadada en metros. Rango tipico: 500-3000 m por sesion." /></Label>
             <NativeNumberSelect
-              value={form.watch("distance") ?? ""}
+              value={watched.distance ?? ""}
               onValueChange={(v) => form.setValue("distance", Number(v), { shouldDirty: true })}
               min={50}
               max={5000}
@@ -216,7 +219,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
           <div>
             <Label>Vueltas <HelpTooltip text="Numero de largos completados. Se calcula automaticamente si sabes la distancia y el tamaño de la alberca." /></Label>
             <NativeNumberSelect
-              value={form.watch("laps") ?? ""}
+              value={watched.laps ?? ""}
               onValueChange={(v) => form.setValue("laps", Number(v), { shouldDirty: true })}
               min={1}
               max={100}
@@ -230,7 +233,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
           <div>
             <Label>Alberca <HelpTooltip text="Tamaño de la alberca: 25 m (olimpica corta) o 50 m (olimpica). Ayuda a calcular distancia por vuelta." /></Label>
             <Select
-              value={form.watch("poolSize") || ""}
+              value={watched.poolSize || ""}
               onValueChange={(val) => form.setValue("poolSize", val as "25" | "50", { shouldValidate: true })}
             >
               <SelectTrigger className="mt-1">
@@ -245,7 +248,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
           <div>
             <Label>Estilo <HelpTooltip text="Estilo predominante de nado: Libre, Dorso, Pecho, Mariposa o Mixto." /></Label>
             <Select
-              value={form.watch("strokeType") || ""}
+              value={watched.strokeType || ""}
               onValueChange={(val) => form.setValue("strokeType", val as SwimmingFormData["strokeType"], { shouldValidate: true })}
             >
               <SelectTrigger className="mt-1">
@@ -264,7 +267,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
           <div>
             <Label>FC Promedio (bpm) <HelpTooltip text="Frecuencia cardiaca promedio durante la sesion. Rango tipico: 120-170 bpm dependiendo de la intensidad." /></Label>
             <NativeNumberSelect
-              value={form.watch("avgHeartRate") ?? ""}
+              value={watched.avgHeartRate ?? ""}
               onValueChange={(v) => form.setValue("avgHeartRate", Number(v), { shouldDirty: true })}
               min={60}
               max={220}
@@ -276,7 +279,7 @@ export default function SwimmingForm({ workout }: SwimmingFormProps) {
           <div>
             <Label>Calorias (kcal) <HelpTooltip text="Estimacion de calorias quemadas. Rango tipico en natacion: 300-700 kcal por hora." /></Label>
             <NativeNumberSelect
-              value={form.watch("caloriesBurned") ?? ""}
+              value={watched.caloriesBurned ?? ""}
               onValueChange={(v) => form.setValue("caloriesBurned", Number(v), { shouldDirty: true })}
               min={50}
               max={2000}

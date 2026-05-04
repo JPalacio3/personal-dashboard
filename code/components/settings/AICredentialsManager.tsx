@@ -16,7 +16,6 @@ export default function AICredentialsManager({ userId: _userId }: AICredentialsM
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Fetch credentials
   const fetchCredentials = async () => {
     try {
       setIsLoading(true)
@@ -37,8 +36,31 @@ export default function AICredentialsManager({ userId: _userId }: AICredentialsM
     }
   }
 
+  // Mount fetch: state writes happen inside the IIFE async, after the first
+  // await yields, so the effect body itself stays free of synchronous setState.
   useEffect(() => {
-    fetchCredentials()
+    let cancelled = false
+    ;(async () => {
+      try {
+        const response = await fetch('/api/ai/credentials')
+        if (!response.ok) {
+          throw new Error('Error al cargar credenciales')
+        }
+        const data = await response.json()
+        if (!cancelled) {
+          setCredentials(data)
+          setError(null)
+        }
+      } catch (err: unknown) {
+        console.error('Error fetching credentials:', err)
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Error desconocido')
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   // Handle delete credential

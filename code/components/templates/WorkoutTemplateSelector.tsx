@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ChevronUpDownIcon } from '@heroicons/react/24/outline'
 
 interface WorkoutTemplate {
@@ -56,34 +56,35 @@ export default function WorkoutTemplateSelector({
   const [error, setError] = useState<string | null>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const fetchTemplates = useCallback(async () => {
-    setLoading(true)
-    setError(null)
+  // Fetch templates whenever the difficulty filter changes.
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const params = new URLSearchParams()
+        if (difficulty) params.append('difficulty', difficulty)
 
-    try {
-      const params = new URLSearchParams()
-      if (difficulty) params.append('difficulty', difficulty)
-
-      const response = await fetch(`/api/templates/workouts?${params}`)
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch templates')
+        const response = await fetch(`/api/templates/workouts?${params}`)
+        if (!response.ok) {
+          throw new Error('Failed to fetch templates')
+        }
+        const data = await response.json()
+        if (!cancelled) setTemplates(data.templates || [])
+      } catch (err: unknown) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Error loading templates')
+          setTemplates([])
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-
-      const data = await response.json()
-      setTemplates(data.templates || [])
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error loading templates')
-      setTemplates([])
-    } finally {
-      setLoading(false)
+    })()
+    return () => {
+      cancelled = true
     }
   }, [difficulty])
-
-  // Fetch templates on mount
-  useEffect(() => {
-    fetchTemplates()
-  }, [fetchTemplates])
 
   // Close dropdown on outside click
   useEffect(() => {

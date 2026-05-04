@@ -135,24 +135,36 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
     fetchFundingSources()
   }, [])
 
+  // Fetch the current typeId's catalog item. Resets when typeId clears are
+  // handled in the change handlers (handleTypeIdChange / handleQuickSelect)
+  // so this effect only does the async fetch — no synchronous setState.
   useEffect(() => {
-    if (typeId) {
-      (async () => {
-        try {
-          const response = await fetch(`/api/catalog/${typeId}`)
-          const data = await response.json()
-          if (data.item) {
-            setSelectedTypeItem(data.item)
-          }
-        } catch (err) {
-          console.error("Failed to fetch type item:", err)
+    if (!typeId) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const response = await fetch(`/api/catalog/${typeId}`)
+        const data = await response.json()
+        if (!cancelled && data.item) {
+          setSelectedTypeItem(data.item)
         }
-      })()
-    } else {
+      } catch (err) {
+        console.error("Failed to fetch type item:", err)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [typeId])
+
+  function handleTypeIdChange(nextTypeId: string) {
+    setTypeId(nextTypeId)
+    if (!nextTypeId) {
       setSelectedTypeItem(null)
       setCategoryId("")
     }
-  }, [typeId])
+    markChanged()
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -219,7 +231,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
             <CategorySelector
               catalogType="transaction_category"
               value={typeId}
-              onChange={(id) => { setTypeId(id); markChanged() }}
+              onChange={(id) => handleTypeIdChange(id)}
               rootOnly
               placeholder="Seleccionar tipo"
               required
