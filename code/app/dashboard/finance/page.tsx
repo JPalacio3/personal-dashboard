@@ -1,14 +1,21 @@
+import { endOfMonth, endOfWeek, startOfMonth, startOfWeek } from "date-fns"
 import { requireAuth } from "@/lib/auth/utils"
 import { prisma } from "@/lib/db/prisma"
+import { projectCashFlow } from "@/lib/finance/cashflow"
 import TransactionList from "@/components/finance/TransactionList"
 import FloatingActionButton from "@/components/ui/FloatingActionButton"
 import Top3CardsWidget from "@/components/finance/cards/Top3CardsWidget"
 import FinanceModeTabs from "@/components/finance/FinanceModeTabs"
+import FinanceCalendar from "@/components/finance/calendar/FinanceCalendar"
 
 export default async function FinancePage() {
   const user = await requireAuth()
 
-  const [transactions, accountCount, cardCount, accounts] = await Promise.all([
+  const now = new Date()
+  const calStart = startOfWeek(startOfMonth(now), { weekStartsOn: 1 })
+  const calEnd = endOfWeek(endOfMonth(now), { weekStartsOn: 1 })
+
+  const [transactions, accountCount, cardCount, billCount, accounts, projection] = await Promise.all([
     prisma.transaction.findMany({
       where: { userId: user.id },
       include: {
@@ -24,13 +31,18 @@ export default async function FinancePage() {
     prisma.creditCard.count({
       where: { userId: user.id, isActive: true },
     }),
+    prisma.recurringBill.count({
+      where: { userId: user.id, isActive: true, deletedAt: null },
+    }),
     prisma.financialAccount.findMany({
       where: { userId: user.id, isActive: true },
       select: { balance: true },
     }),
+    projectCashFlow(user.id, calStart, calEnd),
   ])
 
   const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0)
+  const hasBills = billCount > 0
 
   return (
     <div className="p-8">
@@ -42,7 +54,11 @@ export default async function FinancePage() {
           </div>
         </div>
 
-        <FinanceModeTabs accountCount={accountCount} cardCount={cardCount} />
+        <FinanceModeTabs
+          accountCount={accountCount}
+          cardCount={cardCount}
+          billCount={billCount}
+        />
 
         {/* Summary Widgets */}
         {(accountCount > 0 || cardCount > 0) && (
@@ -59,6 +75,12 @@ export default async function FinancePage() {
             {cardCount > 0 && (
               <Top3CardsWidget />
             )}
+          </div>
+        )}
+
+        {hasBills && (
+          <div className="mb-6">
+            <FinanceCalendar initialProjection={projection} compact />
           </div>
         )}
 
