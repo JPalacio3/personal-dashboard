@@ -60,6 +60,7 @@ coverage/
 .claude/settings.local.json
 .claude/.cache/
 *.plan.md
+docs/2026-05-03-plan-mejoras-multimodulo.md
 
 # Temporary files
 tmp/

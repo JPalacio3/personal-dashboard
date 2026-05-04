@@ -51,6 +51,7 @@ model User {
   fiscalDeductions   FiscalDeduction[]
   fiscalCalculations FiscalIsrCalculation[]
   syncDevices        SyncDevice[]
+  recurringBills     RecurringBill[]
 
   @@map("users")
 }
@@ -384,8 +385,9 @@ model FinancialAccount {
   updatedAt   DateTime    @updatedAt
   deletedAt   DateTime?
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions Transaction[] @relation("TransactionFromAccount")
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions   Transaction[]   @relation("TransactionFromAccount")
+  recurringBills RecurringBill[] @relation("RecurringBillFromAccount")
 
   @@index([userId, isActive])
   @@index([userId, updatedAt])
@@ -410,8 +412,9 @@ model CreditCard {
   updatedAt          DateTime  @updatedAt
   deletedAt          DateTime?
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions Transaction[] @relation("TransactionCreditCard")
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions   Transaction[]   @relation("TransactionCreditCard")
+  recurringBills RecurringBill[] @relation("RecurringBillCreditCard")
 
   @@index([userId, isActive])
   @@index([userId, cutoffDay])
@@ -883,6 +886,9 @@ model CatalogItem {
   // Fiscal Module Relations
   fiscalDeductionsAsCategory FiscalDeduction[] @relation("FiscalDeductionCategory")
 
+  // Bills Module Relations
+  recurringBillsAsCategory        RecurringBill[]   @relation("RecurringBillCategory")
+
   // Indexes
   @@unique([catalogType, slug, userId]) // Prevent duplicate slugs per catalog type per user
   @@index([catalogType, isSystem, userId]) // Fast lookup for RLS
@@ -1253,4 +1259,68 @@ model SyncOperationLog {
 
   @@index([deviceId, appliedAt])
   @@map("sync_operation_log")
+}
+
+// ============================================
+// RECURRING BILLS (Track A - Finance)
+// ============================================
+
+enum RecurrenceFrequency {
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+  BIMONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum BillKind {
+  SUBSCRIPTION
+  UTILITY
+  RENT
+  INSURANCE
+  LOAN
+  MEMBERSHIP
+  OTHER
+}
+
+model RecurringBill {
+  id                  String              @id @default(cuid())
+  userId              String
+  name                String
+  kind                BillKind
+  amount              Float
+  currency            String              @default("MXN")
+  frequency           RecurrenceFrequency
+  dayOfMonth          Int?                // 1-31, used by MONTHLY/BIMONTHLY/QUARTERLY/YEARLY
+  dayOfWeek           Int?                // 0-6 (Sun-Sat), used by WEEKLY/BIWEEKLY
+  startDate           DateTime
+  endDate             DateTime?
+  fromAccountId       String?
+  creditCardId        String?
+  categoryId          String?
+  isAutoCharge        Boolean             @default(false)
+  reminderDaysBefore  Int                 @default(3)
+  isIncome            Boolean             @default(false)
+  isActive            Boolean             @default(true)
+  notes               String?
+  icon                String?
+  color               String?
+  lastChargedAt       DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  deletedAt           DateTime?
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fromAccount FinancialAccount? @relation("RecurringBillFromAccount", fields: [fromAccountId], references: [id], onDelete: SetNull)
+  creditCard  CreditCard?       @relation("RecurringBillCreditCard", fields: [creditCardId], references: [id], onDelete: SetNull)
+  category    CatalogItem?      @relation("RecurringBillCategory", fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isActive])
+  @@index([userId, dayOfMonth])
+  @@index([fromAccountId])
+  @@index([creditCardId])
+  @@index([categoryId])
+  @@map("recurring_bills")
 }
