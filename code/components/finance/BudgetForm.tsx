@@ -7,6 +7,9 @@ import CategorySelector from "@/components/catalog/CategorySelector"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 
 interface BudgetFormProps {
   budget?: {
@@ -23,8 +26,14 @@ interface BudgetFormProps {
 
 export default function BudgetForm({ budget, onCancel }: BudgetFormProps) {
   const router = useRouter()
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
+  const markChanged = () => setHasChanges(true)
 
   const [categoryId, setCategoryId] = useState(budget?.categoryId || budget?.category || "")
   const [limit, setLimit] = useState(budget?.limit?.toString() || "")
@@ -63,7 +72,7 @@ export default function BudgetForm({ budget, onCancel }: BudgetFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md">
           {error}
@@ -78,7 +87,7 @@ export default function BudgetForm({ budget, onCancel }: BudgetFormProps) {
           <CategorySelector
             catalogType="transaction_category"
             value={categoryId}
-            onChange={(id) => setCategoryId(id)}
+            onChange={(id) => { setCategoryId(id); markChanged() }}
             placeholder="Select expense category"
             required
           />
@@ -93,7 +102,7 @@ export default function BudgetForm({ budget, onCancel }: BudgetFormProps) {
             <Input
               type="number"
               value={limit}
-              onChange={(e) => setLimit(e.target.value)}
+              onChange={(e) => { setLimit(e.target.value); markChanged() }}
               required
               min="0"
               step="0.01"
@@ -109,7 +118,7 @@ export default function BudgetForm({ budget, onCancel }: BudgetFormProps) {
             <Input
               type="month"
               value={month}
-              onChange={(e) => setMonth(e.target.value)}
+              onChange={(e) => { setMonth(e.target.value); markChanged() }}
               required
             />
             <p className="text-xs text-gray-500 mt-1">
@@ -155,7 +164,7 @@ export default function BudgetForm({ budget, onCancel }: BudgetFormProps) {
 
       <div className="flex justify-end space-x-3">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={() => requestNavigation(onCancel)}>
             Cancel
           </Button>
         )}
@@ -163,6 +172,12 @@ export default function BudgetForm({ budget, onCancel }: BudgetFormProps) {
           {loading ? "Saving..." : budget ? "Update Budget" : "Create Budget"}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

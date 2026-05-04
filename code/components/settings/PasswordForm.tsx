@@ -3,11 +3,18 @@
 import { useState } from "react"
 import { changePassword } from "@/app/dashboard/settings/actions"
 import PasswordInput from "@/components/ui/PasswordInput"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 
 export default function PasswordForm() {
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
 
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
@@ -43,7 +50,7 @@ export default function PasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="space-y-6">
       {error && (
         <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 text-red-600 dark:text-red-300 px-4 py-3 rounded-md">
           {error}
@@ -109,6 +116,11 @@ export default function PasswordForm() {
           {loading ? "Cambiando..." : "Cambiar Contraseña"}
         </button>
       </div>
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

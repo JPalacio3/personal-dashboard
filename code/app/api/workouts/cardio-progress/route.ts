@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     })
 
     const series = workouts.map((w) => ({
-      date: w.date.toISOString().split("T")[0],
+      date: w.date.toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" }),
       duration: w.duration,
       caloriesBurned: w.caloriesBurned,
       distance: w.cardioSession?.distance,

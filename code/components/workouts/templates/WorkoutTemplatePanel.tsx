@@ -20,6 +20,8 @@ import {
 import TemplateCard from './TemplateCard'
 import GymTemplateForm from './GymTemplateForm'
 import CardioTemplateForm from './CardioTemplateForm'
+import { useKeyboardAwareScroll } from '@/lib/hooks/useKeyboardAwareScroll'
+import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog'
 
 type WorkoutType = "GYM" | "SWIMMING" | "RUNNING" | "CYCLING"
 
@@ -82,6 +84,9 @@ export default function WorkoutTemplatePanel({ workoutType, currentUserId }: Wor
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null)
+  const [formDirty, setFormDirty] = useState(false)
+
+  const dialogContentRef = useKeyboardAwareScroll(dialogOpen)
 
   const isGym = workoutType === "GYM"
 
@@ -108,12 +113,31 @@ export default function WorkoutTemplatePanel({ workoutType, currentUserId }: Wor
 
   const openCreate = () => {
     setEditingTemplate(null)
+    setFormDirty(false)
     setDialogOpen(true)
   }
 
   const openEdit = (template: Template) => {
     setEditingTemplate(template)
+    setFormDirty(false)
     setDialogOpen(true)
+  }
+
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false)
+
+  // Intercept Dialog close (X button, overlay click, Escape) — if form is dirty, block it
+  const handleDialogOpenChange = (open: boolean) => {
+    if (!open && formDirty) {
+      setShowCloseConfirm(true)
+      return
+    }
+    setDialogOpen(open)
+  }
+
+  const confirmClose = () => {
+    setShowCloseConfirm(false)
+    setFormDirty(false)
+    setDialogOpen(false)
   }
 
   const handleDelete = async (id: string) => {
@@ -203,12 +227,11 @@ export default function WorkoutTemplatePanel({ workoutType, currentUserId }: Wor
     <>
       {/* Trigger Button */}
       <Button
-        variant="outline"
         onClick={() => setSheetOpen(true)}
-        className="gap-2"
+        className="gap-2 bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
       >
         <BookOpenIcon className="h-4 w-4" />
-        Templates
+        <span className="hidden sm:inline">Templates</span>
       </Button>
 
       {/* Sheet Panel */}
@@ -260,8 +283,17 @@ export default function WorkoutTemplatePanel({ workoutType, currentUserId }: Wor
       </Sheet>
 
       {/* Create/Edit Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="left-0 top-0 translate-x-0 translate-y-0 w-full h-[100dvh] max-h-[100dvh] rounded-none p-4 sm:left-[50%] sm:top-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:w-full sm:max-w-lg sm:h-auto sm:max-h-[90vh] sm:rounded-lg sm:p-6 overflow-y-auto">
+      <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
+        <DialogContent
+          ref={dialogContentRef}
+          className="left-0 top-0 translate-x-0 translate-y-0 w-full h-[100dvh] max-h-[100dvh] rounded-none p-4 sm:left-[50%] sm:top-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:w-full sm:max-w-lg sm:h-auto sm:max-h-[90vh] sm:rounded-lg sm:p-6 overflow-y-auto"
+          onPointerDownOutside={(e) => {
+            const target = e.target as HTMLElement | null
+            if (target?.closest('[data-gym-fab="true"]')) {
+              e.preventDefault()
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>
               {editingTemplate ? 'Editar Template' : 'Crear Template'} — {typeLabels[workoutType]}
@@ -290,6 +322,7 @@ export default function WorkoutTemplatePanel({ workoutType, currentUserId }: Wor
               onSubmit={handleGymSubmit}
               onCancel={() => setDialogOpen(false)}
               loading={saving}
+              onDirtyChange={setFormDirty}
             />
           ) : (
             <CardioTemplateForm
@@ -305,10 +338,18 @@ export default function WorkoutTemplatePanel({ workoutType, currentUserId }: Wor
               onSubmit={handleCardioSubmit}
               onCancel={() => setDialogOpen(false)}
               loading={saving}
+              onDirtyChange={setFormDirty}
             />
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Confirmation dialog for X/overlay/Escape close when form is dirty */}
+      <UnsavedChangesDialog
+        open={showCloseConfirm}
+        onConfirm={confirmClose}
+        onCancel={() => setShowCloseConfirm(false)}
+      />
     </>
   )
 }

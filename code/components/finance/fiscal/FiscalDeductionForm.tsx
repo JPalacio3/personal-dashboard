@@ -3,6 +3,9 @@
 import { useState } from "react"
 import { createFiscalDeduction, updateFiscalDeduction } from "@/app/dashboard/finance/fiscal/actions"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 import type { TaxRegime } from "@prisma/client"
 
 interface DeductionCategory {
@@ -35,8 +38,12 @@ function formatMXN(n: number): string {
 }
 
 export default function FiscalDeductionForm({ categories, activeRegimes, editingDeduction, onClose }: FiscalDeductionFormProps) {
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
   const [selectedCategory, setSelectedCategory] = useState<string>(editingDeduction?.categoryId || "")
   const [selectedRegime, setSelectedRegime] = useState<string>(editingDeduction?.regime || "")
 
@@ -91,7 +98,7 @@ export default function FiscalDeductionForm({ categories, activeRegimes, editing
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form ref={formRef} onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="space-y-4">
         {/* Régimen (filtro) */}
         <div>
           <label htmlFor="regime" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -247,7 +254,7 @@ export default function FiscalDeductionForm({ categories, activeRegimes, editing
         <div className="flex gap-3 pt-2">
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => requestNavigation(onClose)}
             className="flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-medium py-2 px-4 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
           >
             Cancelar
@@ -260,6 +267,12 @@ export default function FiscalDeductionForm({ categories, activeRegimes, editing
             {loading ? "Guardando..." : editingDeduction ? "Actualizar" : "Agregar Deducción"}
           </button>
         </div>
+
+        <UnsavedChangesDialog
+          open={showDialog}
+          onConfirm={confirmNavigation}
+          onCancel={cancelNavigation}
+        />
       </form>
     </div>
   )

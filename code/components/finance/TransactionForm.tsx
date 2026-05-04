@@ -21,6 +21,9 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 
 interface TransactionFormProps {
   transaction?: {
@@ -62,6 +65,7 @@ interface CreditCardData {
 export default function TransactionForm({ transaction, onCancel }: TransactionFormProps) {
   const router = useRouter()
   const isKeyboardVisible = useKeyboardVisible()
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
@@ -88,6 +92,10 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
   const [loadingFunding, setLoadingFunding] = useState(true)
 
   const isEditing = !!transaction
+  const [hasChanges, setHasChanges] = useState(false)
+
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
 
   // Get parent type for cascading category selection
   const [selectedTypeItem, setSelectedTypeItem] = useState<{ slug?: string; name?: string } | null>(null)
@@ -95,12 +103,15 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
   // Check if current type is "Transferencia"
   const isTransfer = selectedTypeItem?.slug === "transferencia" || selectedTypeItem?.name?.toLowerCase().includes("transferencia")
 
+  const markChanged = () => setHasChanges(true)
+
   const handleQuickSelect = (quickTypeId: string, quickCategoryId: string, lastAmount: number | null) => {
     setTypeId(quickTypeId)
     setCategoryId(quickCategoryId)
     if (!amount && lastAmount !== null) {
       setAmount(lastAmount.toString())
     }
+    markChanged()
   }
 
   // Fetch accounts and cards
@@ -188,7 +199,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
   const hasFundingSources = accounts.length > 0 || cards.length > 0
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
       {error && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 text-red-600 dark:text-red-400 px-4 py-3 rounded-md">
           {error}
@@ -208,7 +219,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
             <CategorySelector
               catalogType="transaction_category"
               value={typeId}
-              onChange={(id) => setTypeId(id)}
+              onChange={(id) => { setTypeId(id); markChanged() }}
               rootOnly
               placeholder="Seleccionar tipo"
               required
@@ -224,14 +235,14 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
               <Input
                 type="number"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => { setAmount(e.target.value); markChanged() }}
                 required
                 min="0"
                 step="0.01"
                 className="flex-1"
                 placeholder="0.00"
               />
-              <Select value={currency} onValueChange={(v) => setCurrency(v)}>
+              <Select value={currency} onValueChange={(v) => { setCurrency(v); markChanged() }}>
                 <SelectTrigger className="w-20">
                   <SelectValue />
                 </SelectTrigger>
@@ -250,7 +261,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
             <CategorySelector
               catalogType="transaction_category"
               value={categoryId}
-              onChange={(id) => setCategoryId(id)}
+              onChange={(id) => { setCategoryId(id); markChanged() }}
               parentId={typeId}
               placeholder={typeId ? "Seleccionar categoria" : "Seleccionar tipo primero"}
               required
@@ -266,7 +277,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
             <Input
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => { setDate(e.target.value); markChanged() }}
               required
             />
           </div>
@@ -276,7 +287,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
           <Label>Descripcion <HelpTooltip text="Notas opcionales sobre la transaccion. Ej: 'Compra en Costco', 'Nomina quincenal'." /></Label>
           <Textarea
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => { setDescription(e.target.value); markChanged() }}
             rows={2}
             maxLength={200}
             placeholder="Notas opcionales..."
@@ -362,7 +373,7 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
 
       <div className="flex justify-end space-x-3">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={() => requestNavigation(onCancel)}>
             Cancelar
           </Button>
         )}
@@ -370,6 +381,12 @@ export default function TransactionForm({ transaction, onCancel }: TransactionFo
           {loading ? "Guardando..." : transaction ? "Actualizar Transaccion" : "Crear Transaccion"}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
 
       {/* Floating Action Button - Submit */}
       {!isKeyboardVisible && (

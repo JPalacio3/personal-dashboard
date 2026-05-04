@@ -126,7 +126,7 @@ export default function FiscalIncomeTable({ incomes, activeRegimes, onEdit }: Fi
                 return (
                   <tr key={income.id} className="border-b border-gray-50 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30">
                     <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">
-                      {new Date(income.period).toLocaleDateString("es-MX", { timeZone: "UTC", year: "numeric", month: "short" })}
+                      {new Date(income.period).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", year: "numeric", month: "short" })}
                     </td>
                     <td className="px-4 py-2.5 text-gray-900 dark:text-white">
                       <div>{income.description}</div>

@@ -6,8 +6,12 @@ import PasswordInput from "@/components/ui/PasswordInput"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 
 export default function RegisterForm() {
+  const formRef = usePageKeyboardScroll()
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -17,6 +21,9 @@ export default function RegisterForm() {
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
@@ -112,7 +119,7 @@ export default function RegisterForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="mt-8 space-y-6">
       <div className="space-y-4">
         <div>
           <Label htmlFor="name">Nombre completo</Label>
@@ -190,6 +197,11 @@ export default function RegisterForm() {
           Inicia sesión
         </Link>
       </div>
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

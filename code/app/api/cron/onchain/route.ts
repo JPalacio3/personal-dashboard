@@ -19,15 +19,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    // Find all users with active blockchain API credentials (Arbiscan or Covalent)
-    const credentials = await prisma.aICredential.findMany({
-      where: {
-        provider: { in: ["ARBISCAN", "COVALENT"] },
-        isActive: true,
-      },
-      select: {
-        userId: true,
-      },
+    // Find all users with active onchain wallets
+    const usersWithWallets = await prisma.onchainWallet.findMany({
+      where: { isActive: true },
+      select: { userId: true },
       distinct: ["userId"],
     })
 
@@ -39,7 +34,7 @@ export async function POST(request: NextRequest) {
       fiscalProcessed: number
     }> = []
 
-    for (const { userId } of credentials) {
+    for (const { userId } of usersWithWallets) {
       const syncResults = await syncAllActiveWallets(userId)
 
       // Process fiscal events for each wallet
@@ -70,7 +65,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      usersProcessed: credentials.length,
+      usersProcessed: usersWithWallets.length,
       results,
       timestamp: new Date().toISOString(),
     })

@@ -12,16 +12,14 @@ const INITIAL_DELAY_MS = 30 * 1000 // 30 seconds
 async function runOnchainSync() {
   console.log("[Cron] Starting onchain auto-sync...")
 
-  const credentials = await prisma.aICredential.findMany({
-    where: {
-      provider: { in: ["ARBISCAN", "COVALENT"] },
-      isActive: true,
-    },
+  // Find all users with active onchain wallets
+  const usersWithWallets = await prisma.onchainWallet.findMany({
+    where: { isActive: true },
     select: { userId: true },
     distinct: ["userId"],
   })
 
-  for (const { userId } of credentials) {
+  for (const { userId } of usersWithWallets) {
     try {
       const syncResults = await syncAllActiveWallets(userId)
       const totalNew = syncResults.reduce((s, r) => s + r.newTransactions, 0)

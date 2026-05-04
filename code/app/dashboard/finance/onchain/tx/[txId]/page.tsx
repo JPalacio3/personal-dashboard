@@ -89,6 +89,7 @@ export default async function TransactionDetailPage({ params }: Props) {
             </InfoRow>
             <InfoRow label="Fecha">
               {new Date(transaction.timestamp).toLocaleString("es-MX", {
+                timeZone: "America/Mexico_City",
                 dateStyle: "long",
                 timeStyle: "short",
               })}

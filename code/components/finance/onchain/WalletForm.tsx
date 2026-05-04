@@ -3,15 +3,22 @@
 import { useState } from "react"
 import { createOnchainWallet } from "@/app/dashboard/finance/onchain/actions"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 
 interface WalletFormProps {
   onSuccess?: () => void
 }
 
 export default function WalletForm({ onSuccess }: WalletFormProps) {
+  const formRef = usePageKeyboardScroll()
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges && isOpen)
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -43,7 +50,7 @@ export default function WalletForm({ onSuccess }: WalletFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-4">
+    <form ref={formRef} onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-4">
       <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Nueva Wallet</h3>
 
       {error && (
@@ -107,12 +114,18 @@ export default function WalletForm({ onSuccess }: WalletFormProps) {
         </button>
         <button
           type="button"
-          onClick={() => { setIsOpen(false); setError(null) }}
+          onClick={() => requestNavigation(() => { setIsOpen(false); setError(null); setHasChanges(false) })}
           className="px-4 py-2 text-sm font-medium rounded-md bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
         >
           Cancelar
         </button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

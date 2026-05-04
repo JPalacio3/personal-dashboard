@@ -364,7 +364,7 @@ export default function BackupManager({ exportCounts }: BackupManagerProps) {
                     </div>
                     <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
                       <p>Versión: {preview.version}</p>
-                      <p>Fecha: {new Date(preview.exportDate).toLocaleDateString("es-MX", { timeZone: "UTC" })}</p>
+                      <p>Fecha: {new Date(preview.exportDate).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" })}</p>
                       <p>Origen: {preview.sourceEmail}</p>
                     </div>
                   </div>

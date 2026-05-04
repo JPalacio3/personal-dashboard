@@ -116,7 +116,7 @@ export default function WorkoutList({ workouts }: WorkoutListProps) {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                     <span>
                       {new Date(workout.date).toLocaleDateString("es-MX", {
-                        timeZone: "UTC",
+                        timeZone: "America/Mexico_City",
                         weekday: "short",
                         month: "short",
                         day: "numeric",

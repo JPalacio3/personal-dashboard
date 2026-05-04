@@ -4,11 +4,15 @@ import { useState, useEffect } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import PasswordInput from "@/components/ui/PasswordInput"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 
 export default function ResetPasswordForm() {
   const searchParams = useSearchParams()
   const token = searchParams.get("token")
 
+  const formRef = usePageKeyboardScroll()
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [loading, setLoading] = useState(false)
@@ -16,6 +20,9 @@ export default function ResetPasswordForm() {
   const [valid, setValid] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
 
   // Validate token on mount
   useEffect(() => {
@@ -122,7 +129,7 @@ export default function ResetPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="mt-8 space-y-6">
       <div className="space-y-4">
         <div>
           <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -172,6 +179,11 @@ export default function ResetPasswordForm() {
       >
         {loading ? "Cambiando..." : "Cambiar contraseña"}
       </button>
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

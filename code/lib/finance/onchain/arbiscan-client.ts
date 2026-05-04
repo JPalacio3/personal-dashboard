@@ -1,8 +1,6 @@
-import { prisma } from "@/lib/db/prisma"
-import { decryptAPIKey } from "@/lib/ai/encryption"
 import type { CovalentERC20Transfer } from "./covalent-client"
 
-const BASE_URL = "https://api.etherscan.io/api"
+const BASE_URL = "https://api.etherscan.io/v2/api"
 const ARBITRUM_CHAIN_ID = 42161
 const MAX_RETRIES = 3
 const BASE_DELAY_MS = 1000
@@ -29,20 +27,10 @@ interface ArbiscanResponse {
 }
 
 /**
- * Get and decrypt Arbiscan API key for a user
+ * Get Arbiscan API key from environment variable (shared across all users)
  */
-export async function getArbiscanApiKey(userId: string): Promise<string | null> {
-  const credential = await prisma.aICredential.findFirst({
-    where: {
-      userId,
-      provider: "ARBISCAN",
-      isActive: true,
-    },
-  })
-
-  if (!credential) return null
-
-  return decryptAPIKey(credential.apiKey)
+export function getArbiscanApiKey(): string | null {
+  return process.env.ARBISCAN_API_KEY ?? null
 }
 
 /**

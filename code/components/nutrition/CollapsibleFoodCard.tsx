@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
+import NativeNumberSelect from "@/components/ui/native-number-select"
 
 interface MealFormData {
   name: string
@@ -197,53 +198,50 @@ export default function CollapsibleFoodCard({
           <div className="grid grid-cols-4 gap-3">
             <div>
               <Label className="text-xs text-gray-600 dark:text-gray-400">Cal <HelpTooltip text="Calorias totales del alimento. Consulta la etiqueta nutricional o una app de nutricion." /></Label>
-              <Input
-                type="number"
-                {...form.register(`foodItems.${index}.calories`, {
-                  setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v)
-                })}
-                min="0"
-                className="h-7 text-sm"
-                placeholder="0"
+              <NativeNumberSelect
+                value={form.watch(`foodItems.${index}.calories`) ?? ""}
+                onValueChange={(v) => form.setValue(`foodItems.${index}.calories`, Number(v), { shouldDirty: true })}
+                min={0}
+                max={1500}
+                step={10}
+                placeholder="cal"
+                triggerClassName="h-7 text-sm"
               />
             </div>
             <div>
               <Label className="text-xs text-gray-600 dark:text-gray-400">Prot (g) <HelpTooltip text="Proteina en gramos. Objetivo diario recomendado: 1.6-2.2 g por kg de peso corporal." /></Label>
-              <Input
-                type="number"
-                {...form.register(`foodItems.${index}.protein`, {
-                  setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v)
-                })}
-                min="0"
-                step="0.1"
-                className="h-7 text-sm"
-                placeholder="0"
+              <NativeNumberSelect
+                value={form.watch(`foodItems.${index}.protein`) ?? ""}
+                onValueChange={(v) => form.setValue(`foodItems.${index}.protein`, Number(v), { shouldDirty: true })}
+                min={0}
+                max={150}
+                step={1}
+                placeholder="g"
+                triggerClassName="h-7 text-sm"
               />
             </div>
             <div>
               <Label className="text-xs text-gray-600 dark:text-gray-400">Carbs (g) <HelpTooltip text="Carbohidratos en gramos. Fuente principal de energia. Rango diario tipico: 200-400 g." /></Label>
-              <Input
-                type="number"
-                {...form.register(`foodItems.${index}.carbs`, {
-                  setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v)
-                })}
-                min="0"
-                step="0.1"
-                className="h-7 text-sm"
-                placeholder="0"
+              <NativeNumberSelect
+                value={form.watch(`foodItems.${index}.carbs`) ?? ""}
+                onValueChange={(v) => form.setValue(`foodItems.${index}.carbs`, Number(v), { shouldDirty: true })}
+                min={0}
+                max={200}
+                step={1}
+                placeholder="g"
+                triggerClassName="h-7 text-sm"
               />
             </div>
             <div>
               <Label className="text-xs text-gray-600 dark:text-gray-400">Grasas (g) <HelpTooltip text="Grasas en gramos. Esenciales para hormonas y absorcion de vitaminas. Rango diario: 50-100 g." /></Label>
-              <Input
-                type="number"
-                {...form.register(`foodItems.${index}.fats`, {
-                  setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? null : Number(v)
-                })}
-                min="0"
-                step="0.1"
-                className="h-7 text-sm"
-                placeholder="0"
+              <NativeNumberSelect
+                value={form.watch(`foodItems.${index}.fats`) ?? ""}
+                onValueChange={(v) => form.setValue(`foodItems.${index}.fats`, Number(v), { shouldDirty: true })}
+                min={0}
+                max={150}
+                step={1}
+                placeholder="g"
+                triggerClassName="h-7 text-sm"
               />
             </div>
           </div>

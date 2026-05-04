@@ -22,6 +22,9 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 
 // Zod Schemas
 const foodItemSchema = z.object({
@@ -77,6 +80,7 @@ const emptyFoodItem = {
 export default function MealForm({ meal }: MealFormProps) {
   const router = useRouter()
   const isKeyboardVisible = useKeyboardVisible()
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const isEditing = !!meal
@@ -90,8 +94,8 @@ export default function MealForm({ meal }: MealFormProps) {
       name: meal?.name || "",
       mealType: (meal?.mealType as MealFormData["mealType"]) || "BREAKFAST",
       date: meal?.date
-        ? new Date(meal.date).toISOString().split("T")[0]
-        : new Date().toISOString().split("T")[0],
+        ? new Date(meal.date).toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" })
+        : new Date().toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" }),
       notes: meal?.notes || "",
       foodItems: meal?.foodItems.map((item) => ({
         name: item.name,
@@ -104,6 +108,9 @@ export default function MealForm({ meal }: MealFormProps) {
       })) || [{ ...emptyFoodItem }],
     },
   })
+
+  const { showDialog, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(form.formState.isDirty)
 
   const { fields, append, remove, swap, insert } = useFieldArray({
     control: form.control,
@@ -215,7 +222,7 @@ export default function MealForm({ meal }: MealFormProps) {
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
       {error && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-md">
           {error}
@@ -331,6 +338,12 @@ export default function MealForm({ meal }: MealFormProps) {
           {loading ? "Guardando..." : meal ? "Actualizar Comida" : "Crear Comida"}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
 
       {/* Floating Action Button */}
       {!isKeyboardVisible && (

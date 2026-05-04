@@ -101,7 +101,7 @@ export default function NutritionProgressChart({
 
     return rawData.map((d) => ({
       date: new Date(d.date).toLocaleDateString("es-MX", {
-        timeZone: "UTC",
+        timeZone: "America/Mexico_City",
         month: "short",
         day: "numeric",
       }),

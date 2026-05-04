@@ -180,7 +180,7 @@ export default function OnchainTransactionTable({ transactions, wallets }: Oncha
           onClick={() => {
             const headers = ["Fecha", "Wallet", "Tipo", "Token Vendido", "Cant. Vendida", "Token Comprado", "Cant. Comprada", "Gas (USD)", "G/P (USD)", "G/P (MXN)", "Fuente", "Hash"]
             const rows = filtered.map((tx) => [
-              new Date(tx.timestamp).toISOString().split("T")[0],
+              new Date(tx.timestamp).toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" }),
               tx.wallet.label,
               tx.type,
               tx.tokenSoldSymbol || "",
@@ -227,7 +227,7 @@ export default function OnchainTransactionTable({ transactions, wallets }: Oncha
               >
                 <td className="py-2 px-3 text-gray-900 dark:text-white whitespace-nowrap">
                   {new Date(tx.timestamp).toLocaleDateString("es-MX", {
-                    timeZone: "UTC",
+                    timeZone: "America/Mexico_City",
                     month: "short",
                     day: "numeric",
                     year: "2-digit",

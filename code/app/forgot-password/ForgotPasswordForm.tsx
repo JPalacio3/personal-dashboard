@@ -2,8 +2,10 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 
 export default function ForgotPasswordForm() {
+  const formRef = usePageKeyboardScroll()
   const [email, setEmail] = useState("")
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
@@ -56,7 +58,7 @@ export default function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} className="mt-8 space-y-6">
       <div>
         <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
           Correo electrónico

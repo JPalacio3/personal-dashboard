@@ -9,6 +9,9 @@ import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 
 interface ImportantDate {
   id?: string
@@ -39,8 +42,14 @@ interface FamilyMemberFormProps {
 
 export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
   const router = useRouter()
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
+  const markChanged = () => setHasChanges(true)
 
   const [name, setName] = useState(member?.name || "")
   const [relationship, setRelationship] = useState(member?.relationship || "")
@@ -116,7 +125,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md">
           {error}
@@ -132,7 +141,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
             <Input
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => { setName(e.target.value); markChanged() }}
               required
               minLength={2}
               maxLength={100}
@@ -146,7 +155,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
             <Input
               type="text"
               value={relationship}
-              onChange={(e) => setRelationship(e.target.value)}
+              onChange={(e) => { setRelationship(e.target.value); markChanged() }}
               required
               minLength={2}
               maxLength={50}
@@ -162,7 +171,7 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
             <Input
               type="date"
               value={birthday}
-              onChange={(e) => setBirthday(e.target.value)}
+              onChange={(e) => { setBirthday(e.target.value); markChanged() }}
               className="mt-1"
             />
           </div>
@@ -289,6 +298,12 @@ export default function FamilyMemberForm({ member }: FamilyMemberFormProps) {
           {loading ? "Guardando..." : member ? "Actualizar Miembro" : "Agregar Miembro"}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

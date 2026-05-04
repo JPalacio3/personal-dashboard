@@ -1,6 +1,3 @@
-import { prisma } from "@/lib/db/prisma"
-import { decryptAPIKey } from "@/lib/ai/encryption"
-
 const BASE_URL = "https://api.covalenthq.com/v1"
 const MAX_RETRIES = 3
 const BASE_DELAY_MS = 1000
@@ -87,20 +84,10 @@ export function getChainName(network?: string): string {
 }
 
 /**
- * Get and decrypt Covalent API key for a user
+ * Get Covalent API key from environment variable (shared across all users)
  */
-export async function getCovalentApiKey(userId: string): Promise<string | null> {
-  const credential = await prisma.aICredential.findFirst({
-    where: {
-      userId,
-      provider: "COVALENT",
-      isActive: true,
-    },
-  })
-
-  if (!credential) return null
-
-  return decryptAPIKey(credential.apiKey)
+export function getCovalentApiKey(): string | null {
+  return process.env.COVALENT_API_KEY ?? null
 }
 
 /**

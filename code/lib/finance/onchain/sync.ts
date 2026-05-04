@@ -22,12 +22,11 @@ interface SyncResult {
  * Fetch ERC-20 transfers using available API (Arbiscan preferred, Covalent fallback)
  */
 async function fetchTransfers(
-  userId: string,
   walletAddress: string,
   network: string
 ): Promise<{ transfers: CovalentERC20Transfer[]; source: OnchainDataSource }> {
   // Try Arbiscan first (full history, free)
-  const arbiscanKey = await getArbiscanApiKey(userId)
+  const arbiscanKey = getArbiscanApiKey()
   if (arbiscanKey) {
     console.log("[Sync] Using Arbiscan API (primary)")
     const transfers = await fetchArbiscanERC20Transfers(arbiscanKey, walletAddress)
@@ -35,7 +34,7 @@ async function fetchTransfers(
   }
 
   // Fallback to Covalent
-  const covalentKey = await getCovalentApiKey(userId)
+  const covalentKey = getCovalentApiKey()
   if (covalentKey) {
     console.log("[Sync] Using Covalent API (fallback)")
     const chainName = getChainName(network)
@@ -43,7 +42,7 @@ async function fetchTransfers(
     return { transfers, source: "COVALENT" }
   }
 
-  throw new Error("No se encontró API key de Arbiscan ni Covalent. Configura al menos una.")
+  throw new Error("No se encontró ARBISCAN_API_KEY ni COVALENT_API_KEY en las variables de entorno.")
 }
 
 /**
@@ -71,7 +70,7 @@ export async function syncWallet(
     let newTxCount = 0
 
     // 2. Fetch ERC-20 transfers (Arbiscan preferred)
-    const { transfers, source } = await fetchTransfers(userId, wallet.address, wallet.network)
+    const { transfers, source } = await fetchTransfers(wallet.address, wallet.network)
 
     // 3. Parse and classify
     const parsedTxs = parseAllTransfers(transfers, wallet.address)

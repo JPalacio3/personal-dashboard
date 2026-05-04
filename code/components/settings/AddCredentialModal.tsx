@@ -11,6 +11,9 @@ import {
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { AI_PROVIDERS, AIProvider, CredentialResponse } from '@/lib/ai/types'
+import { useKeyboardAwareScroll } from '@/lib/hooks/useKeyboardAwareScroll'
+import { useUnsavedChanges } from '@/lib/hooks/useUnsavedChanges'
+import UnsavedChangesDialog from '@/components/ui/UnsavedChangesDialog'
 
 interface AddCredentialModalProps {
   isOpen: boolean
@@ -23,11 +26,16 @@ export default function AddCredentialModal({
   onClose,
   onCredentialAdded,
 }: AddCredentialModalProps) {
+  const dialogContentRef = useKeyboardAwareScroll(isOpen)
   const [selectedProvider, setSelectedProvider] = useState<AIProvider>('GEMINI')
   const [apiKey, setApiKey] = useState('')
   const [label, setLabel] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog: showUnsavedDialog, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges && isOpen)
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -63,6 +71,7 @@ export default function AddCredentialModal({
       setApiKey('')
       setLabel('')
       setError(null)
+      setHasChanges(false)
     } catch (err: unknown) {
       console.error('Error creating credential:', err)
       setError(err instanceof Error ? err.message : 'Error al crear credencial')
@@ -74,8 +83,14 @@ export default function AddCredentialModal({
   const currentProvider = AI_PROVIDERS[selectedProvider]
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-full max-w-md">
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      if (!open && hasChanges) {
+        setShowCloseConfirm(true)
+        return
+      }
+      if (!open) onClose()
+    }}>
+      <DialogContent ref={dialogContentRef} className="w-full max-w-md">
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle>Agregar Credencial de AI</DialogTitle>
@@ -89,7 +104,7 @@ export default function AddCredentialModal({
         </DialogHeader>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} onChange={() => setHasChanges(true)} className="space-y-4">
           {/* Provider Selection */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -196,6 +211,23 @@ export default function AddCredentialModal({
           </div>
         </form>
       </DialogContent>
+
+      <UnsavedChangesDialog
+        open={showCloseConfirm || showUnsavedDialog}
+        onConfirm={() => {
+          if (showCloseConfirm) {
+            setShowCloseConfirm(false)
+            setHasChanges(false)
+            onClose()
+          } else {
+            confirmNavigation()
+          }
+        }}
+        onCancel={() => {
+          setShowCloseConfirm(false)
+          cancelNavigation()
+        }}
+      />
     </Dialog>
   )
 }

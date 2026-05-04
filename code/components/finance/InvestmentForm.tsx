@@ -8,6 +8,9 @@ import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 
 interface InvestmentFormProps {
   investment?: {
@@ -26,8 +29,14 @@ interface InvestmentFormProps {
 
 export default function InvestmentForm({ investment, onCancel }: InvestmentFormProps) {
   const router = useRouter()
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
+  const markChanged = () => setHasChanges(true)
 
   const [typeId, setTypeId] = useState(investment?.typeId || investment?.type || "")
   const [name, setName] = useState(investment?.name || "")
@@ -72,7 +81,7 @@ export default function InvestmentForm({ investment, onCancel }: InvestmentFormP
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md">
           {error}
@@ -88,7 +97,7 @@ export default function InvestmentForm({ investment, onCancel }: InvestmentFormP
             <CategorySelector
               catalogType="investment_type"
               value={typeId}
-              onChange={(id) => setTypeId(id)}
+              onChange={(id) => { setTypeId(id); markChanged() }}
               placeholder="Select investment type"
               required
             />
@@ -102,7 +111,7 @@ export default function InvestmentForm({ investment, onCancel }: InvestmentFormP
             <Input
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => { setName(e.target.value); markChanged() }}
               required
               maxLength={100}
               className="mt-1"
@@ -117,7 +126,7 @@ export default function InvestmentForm({ investment, onCancel }: InvestmentFormP
             <Input
               type="number"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => { setAmount(e.target.value); markChanged() }}
               required
               min="0"
               step="0.01"
@@ -134,7 +143,7 @@ export default function InvestmentForm({ investment, onCancel }: InvestmentFormP
             <Input
               type="number"
               value={currentValue}
-              onChange={(e) => setCurrentValue(e.target.value)}
+              onChange={(e) => { setCurrentValue(e.target.value); markChanged() }}
               min="0"
               step="0.01"
               className="mt-1"
@@ -151,7 +160,7 @@ export default function InvestmentForm({ investment, onCancel }: InvestmentFormP
           <Input
             type="date"
             value={purchaseDate}
-            onChange={(e) => setPurchaseDate(e.target.value)}
+            onChange={(e) => { setPurchaseDate(e.target.value); markChanged() }}
             required
             className="mt-1"
           />
@@ -161,7 +170,7 @@ export default function InvestmentForm({ investment, onCancel }: InvestmentFormP
           <Label>Notes</Label>
           <Textarea
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => { setNotes(e.target.value); markChanged() }}
             rows={3}
             maxLength={500}
             className="mt-1"
@@ -172,7 +181,7 @@ export default function InvestmentForm({ investment, onCancel }: InvestmentFormP
 
       <div className="flex justify-end space-x-3">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={() => requestNavigation(onCancel)}>
             Cancel
           </Button>
         )}
@@ -180,6 +189,12 @@ export default function InvestmentForm({ investment, onCancel }: InvestmentFormP
           {loading ? "Saving..." : investment ? "Update Investment" : "Create Investment"}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }

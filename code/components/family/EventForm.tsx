@@ -15,6 +15,9 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { useKeyboardAwareScroll } from "@/lib/hooks/useKeyboardAwareScroll"
 
 interface FamilyMemberOption {
   id: string
@@ -38,13 +41,19 @@ interface EventFormProps {
 
 export default function EventForm({ members, event, onClose }: EventFormProps) {
   const router = useRouter()
+  const scrollRef = useKeyboardAwareScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+
+  const [hasChanges, setHasChanges] = useState(false)
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(hasChanges)
+  const markChanged = () => setHasChanges(true)
 
   const [title, setTitle] = useState(event?.title || "")
   const [description, setDescription] = useState(event?.description || "")
   const [date, setDate] = useState(
-    event?.date ? new Date(event.date).toISOString().split("T")[0] : ""
+    event?.date ? new Date(event.date).toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" }) : ""
   )
   const [familyMemberId, setFamilyMemberId] = useState(event?.familyMemberId || "")
   const [location, setLocation] = useState(event?.location || "")
@@ -85,7 +94,7 @@ export default function EventForm({ members, event, onClose }: EventFormProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div ref={scrollRef} className="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -109,7 +118,7 @@ export default function EventForm({ members, event, onClose }: EventFormProps) {
             <Input
               type="text"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => { setTitle(e.target.value); markChanged() }}
               required
               minLength={2}
               maxLength={100}
@@ -125,7 +134,7 @@ export default function EventForm({ members, event, onClose }: EventFormProps) {
               <Input
                 type="date"
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={(e) => { setDate(e.target.value); markChanged() }}
                 required
                 className="mt-1"
               />
@@ -134,7 +143,7 @@ export default function EventForm({ members, event, onClose }: EventFormProps) {
               <Label>Persona asociada</Label>
               <Select
                 value={familyMemberId || "_none_"}
-                onValueChange={(v) => setFamilyMemberId(v === "_none_" ? "" : v)}
+                onValueChange={(v) => { setFamilyMemberId(v === "_none_" ? "" : v); markChanged() }}
               >
                 <SelectTrigger className="mt-1">
                   <SelectValue placeholder="Ninguna" />
@@ -157,7 +166,7 @@ export default function EventForm({ members, event, onClose }: EventFormProps) {
             <Input
               type="text"
               value={location}
-              onChange={(e) => setLocation(e.target.value)}
+              onChange={(e) => { setLocation(e.target.value); markChanged() }}
               maxLength={200}
               className="mt-1"
               placeholder="Ej., Casa de los abuelos..."
@@ -169,7 +178,7 @@ export default function EventForm({ members, event, onClose }: EventFormProps) {
             <Label>Descripción</Label>
             <Textarea
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => { setDescription(e.target.value); markChanged() }}
               rows={2}
               maxLength={500}
               className="mt-1"
@@ -215,13 +224,19 @@ export default function EventForm({ members, event, onClose }: EventFormProps) {
 
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={() => requestNavigation(onClose)}>
               Cancelar
             </Button>
             <Button type="submit" disabled={loading}>
               {loading ? "Guardando..." : event ? "Actualizar" : "Crear Evento"}
             </Button>
           </div>
+
+          <UnsavedChangesDialog
+            open={showDialog}
+            onConfirm={confirmNavigation}
+            onCancel={cancelNavigation}
+          />
         </form>
       </div>
     </div>

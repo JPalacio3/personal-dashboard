@@ -11,6 +11,10 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
+import NativeNumberSelect from "@/components/ui/native-number-select"
+import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
+import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 import CardioTemplateSelector, { type CardioTemplateData } from "@/components/workouts/templates/CardioTemplateSelector"
 
 const cyclingFormSchema = z.object({
@@ -48,6 +52,7 @@ interface CyclingFormProps {
 
 export default function CyclingForm({ workout }: CyclingFormProps) {
   const router = useRouter()
+  const formRef = usePageKeyboardScroll()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const isEditing = !!workout
@@ -57,8 +62,8 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
     defaultValues: {
       name: workout?.name || "",
       date: workout?.date
-        ? new Date(workout.date).toISOString().split("T")[0]
-        : new Date().toISOString().split("T")[0],
+        ? new Date(workout.date).toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" })
+        : new Date().toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" }),
       duration: workout?.duration || undefined,
       caloriesBurned: workout?.caloriesBurned || undefined,
       notes: workout?.notes || "",
@@ -69,6 +74,9 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
       avgHeartRate: workout?.cardioSession?.avgHeartRate || undefined,
     },
   })
+
+  const { showDialog, requestNavigation, confirmNavigation, cancelNavigation } =
+    useUnsavedChanges(form.formState.isDirty)
 
   const onSubmit = async (data: CyclingFormData) => {
     setLoading(true)
@@ -120,7 +128,7 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
       {error && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-md">
           {error}
@@ -161,12 +169,14 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
           </div>
           <div>
             <Label>Duracion (min) <HelpTooltip text="Tiempo total de rodada en minutos. Rango recomendado: 30-180 min." /></Label>
-            <Input
-              type="number"
-              {...form.register("duration", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="1"
+            <NativeNumberSelect
+              value={form.watch("duration") ?? ""}
+              onValueChange={(v) => form.setValue("duration", Number(v), { shouldDirty: true })}
+              min={5}
+              max={240}
+              step={5}
+              placeholder="min"
               className="mt-1"
-              placeholder="60"
             />
           </div>
         </div>
@@ -214,12 +224,14 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
           </div>
           <div>
             <Label>Desnivel (m) <HelpTooltip text="Metros de elevacion total ganados. Rutas planas: 0-100 m, montaña: 500-2000+ m." /></Label>
-            <Input
-              type="number"
-              {...form.register("elevationGain", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="0"
+            <NativeNumberSelect
+              value={form.watch("elevationGain") ?? ""}
+              onValueChange={(v) => form.setValue("elevationGain", Number(v), { shouldDirty: true })}
+              min={0}
+              max={2000}
+              step={25}
+              placeholder="m"
               className="mt-1"
-              placeholder="250"
             />
           </div>
         </div>
@@ -227,23 +239,26 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label>FC Promedio (bpm) <HelpTooltip text="Frecuencia cardiaca promedio. Rango tipico: 120-170 bpm dependiendo de la intensidad." /></Label>
-            <Input
-              type="number"
-              {...form.register("avgHeartRate", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="30"
-              max="250"
+            <NativeNumberSelect
+              value={form.watch("avgHeartRate") ?? ""}
+              onValueChange={(v) => form.setValue("avgHeartRate", Number(v), { shouldDirty: true })}
+              min={60}
+              max={220}
+              step={5}
+              placeholder="bpm"
               className="mt-1"
-              placeholder="145"
             />
           </div>
           <div>
             <Label>Calorias (kcal) <HelpTooltip text="Estimacion de calorias quemadas. Rango tipico: 300-1000 kcal por hora en ciclismo." /></Label>
-            <Input
-              type="number"
-              {...form.register("caloriesBurned", { setValueAs: (v: string) => v === '' || Number.isNaN(Number(v)) ? undefined : Number(v) })}
-              min="0"
+            <NativeNumberSelect
+              value={form.watch("caloriesBurned") ?? ""}
+              onValueChange={(v) => form.setValue("caloriesBurned", Number(v), { shouldDirty: true })}
+              min={50}
+              max={2000}
+              step={25}
+              placeholder="kcal"
               className="mt-1"
-              placeholder="500"
             />
           </div>
         </div>
@@ -261,13 +276,19 @@ export default function CyclingForm({ workout }: CyclingFormProps) {
       </div>
 
       <div className="flex justify-end space-x-3">
-        <Button type="button" variant="outline" onClick={() => router.back()}>
+        <Button type="button" variant="outline" onClick={() => requestNavigation(() => router.back())}>
           Cancelar
         </Button>
         <Button type="submit" disabled={loading}>
           {loading ? "Guardando..." : isEditing ? "Actualizar" : "Crear Sesion"}
         </Button>
       </div>
+
+      <UnsavedChangesDialog
+        open={showDialog}
+        onConfirm={confirmNavigation}
+        onCancel={cancelNavigation}
+      />
     </form>
   )
 }
