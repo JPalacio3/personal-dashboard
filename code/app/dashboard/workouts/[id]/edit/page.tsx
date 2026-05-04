@@ -75,6 +75,7 @@ export default async function EditWorkoutPage({
             sets: exercise.sets,
             reps: exercise.reps,
             weight: exercise.weight,
+            weightUnit: exercise.weightUnit,
             notes: exercise.notes,
           }))
         }

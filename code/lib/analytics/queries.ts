@@ -8,6 +8,12 @@ import { PrismaClient } from '@prisma/client'
 
 const prisma = new PrismaClient()
 
+const LBS_TO_KG = 0.453592
+function toKg(weight: number | null, unit: string | null | undefined): number {
+  if (weight === null || weight === undefined) return 0
+  return unit === 'lbs' ? weight * LBS_TO_KG : weight
+}
+
 // ============================================
 // TYPES
 // ============================================
@@ -166,7 +172,8 @@ export async function getGymVolumeTrends(
           select: {
             sets: true,
             reps: true,
-            weight: true
+            weight: true,
+            weightUnit: true
           }
         }
       },
@@ -175,13 +182,13 @@ export async function getGymVolumeTrends(
       }
     })
 
-    // Group by date and calculate volume
+    // Group by date and calculate volume (normalized to kg)
     const grouped = workouts.reduce((acc, workout) => {
       const dateKey = workout.date.toISOString().split('T')[0]
 
-      // Calculate workout volume
+      // Calculate workout volume in kg
       const workoutVolume = workout.exercises.reduce((sum, ex) => {
-        return sum + (ex.sets * ex.reps * (ex.weight || 0))
+        return sum + (ex.sets * ex.reps * toKg(ex.weight, ex.weightUnit))
       }, 0)
 
       if (!acc[dateKey]) {
@@ -408,13 +415,13 @@ export async function getGymMuscleDistribution(
       }
     })
 
-    // Calculate total volume
+    // Calculate total volume (normalized to kg)
     const totalVolume = exercises.reduce(
-      (sum, ex) => sum + (ex.sets * ex.reps * (ex.weight || 0)),
+      (sum, ex) => sum + (ex.sets * ex.reps * toKg(ex.weight, ex.weightUnit)),
       0
     )
 
-    // Group by muscle group
+    // Group by muscle group (volumes in kg)
     const grouped = exercises.reduce((acc, ex) => {
       const groupName = ex.muscleGroup?.name || 'Sin Categoría'
 
@@ -425,7 +432,7 @@ export async function getGymMuscleDistribution(
         }
       }
 
-      acc[groupName].totalVolume += ex.sets * ex.reps * (ex.weight || 0)
+      acc[groupName].totalVolume += ex.sets * ex.reps * toKg(ex.weight, ex.weightUnit)
       acc[groupName].exerciseCount += 1
 
       return acc

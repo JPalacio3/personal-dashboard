@@ -80,6 +80,7 @@ export async function GET(request: NextRequest) {
       const prs = await getPersonalRecords(user.id, exerciseTypeId)
       personalRecords = {
         maxWeight: prs.maxWeight.value,
+        maxWeightUnit: prs.maxWeight.unit,
         maxWeightDate: prs.maxWeight.date?.toISOString() ?? null,
         maxVolume: prs.maxVolume.value,
         maxVolumeDate: prs.maxVolume.date?.toISOString() ?? null,

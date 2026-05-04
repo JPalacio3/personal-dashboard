@@ -16,6 +16,7 @@ interface Transaction {
   categoryItem?: { id: string; name: string } | null
   fiscalIncome?: { id: string } | null
   amount: number
+  currency?: string | null
   description?: string | null
   date: Date
 }
@@ -141,7 +142,7 @@ export default function TransactionList({ transactions }: TransactionListProps) 
                     <span className={`text-lg font-bold ${
                       income ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
                     }`}>
-                      {income ? "+" : "-"}${transaction.amount.toFixed(2)}
+                      {income ? "+" : "-"}${transaction.amount.toFixed(2)} {transaction.currency ?? "MXN"}
                     </span>
                   </div>
                   <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">

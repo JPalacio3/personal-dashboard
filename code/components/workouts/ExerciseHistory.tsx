@@ -16,6 +16,7 @@ interface LastPerformanceData {
     sets: number
     reps: number
     weight: number | null
+    weightUnit: string
     volume: number
     workoutName: string
     muscleGroupId: string | null
@@ -23,6 +24,7 @@ interface LastPerformanceData {
   }
   personalRecord?: {
     maxWeight: number | null
+    maxWeightUnit: string | null
     maxWeightDate: string | null
     maxVolume: number
     maxVolumeDate: string | null
@@ -36,6 +38,7 @@ interface ExerciseHistoryProps {
   currentSets: number
   currentReps: number
   currentWeight: number | null
+  currentWeightUnit: "kg" | "lbs"
   onUseLastValues: (sets: number, reps: number, weight: number | null) => void
   onLastPerformanceLoaded?: (data: {
     muscleGroupId: string | null
@@ -46,11 +49,18 @@ interface ExerciseHistoryProps {
   }) => void
 }
 
+const LBS_TO_KG = 0.453592
+const toKg = (weight: number | null, unit: string | null | undefined): number | null => {
+  if (weight === null) return null
+  return unit === "lbs" ? weight * LBS_TO_KG : weight
+}
+
 export default function ExerciseHistory({
   exerciseTypeId,
   currentSets,
   currentReps,
   currentWeight,
+  currentWeightUnit,
   onUseLastValues,
   onLastPerformanceLoaded,
 }: ExerciseHistoryProps) {
@@ -103,17 +113,22 @@ export default function ExerciseHistory({
   }
 
   const { lastWorkout, personalRecord } = data
-  const currentVolume = currentSets * currentReps * (currentWeight || 0)
-  const volumeChange = currentVolume - lastWorkout.volume
+  // Normalize to kg so volume/PR comparisons are fair across mixed units
+  const currentWeightKg = toKg(currentWeight, currentWeightUnit) ?? 0
+  const lastWeightKg = toKg(lastWorkout.weight, lastWorkout.weightUnit) ?? 0
+  const currentVolumeKg = currentSets * currentReps * currentWeightKg
+  const lastVolumeKg = lastWorkout.sets * lastWorkout.reps * lastWeightKg
+  const volumeChange = currentVolumeKg - lastVolumeKg
   const isImproving = volumeChange > 0
   const isDecreasing = volumeChange < 0
 
-  // Check if current values would be a PR
+  // Check if current values would be a PR (compare in kg)
+  const prMaxWeightKg = toKg(personalRecord?.maxWeight ?? null, personalRecord?.maxWeightUnit)
   const isNewWeightPR =
     currentWeight !== null &&
-    personalRecord?.maxWeight !== null &&
-    currentWeight > (personalRecord?.maxWeight || 0)
-  const isNewVolumePR = currentVolume > (personalRecord?.maxVolume || 0)
+    prMaxWeightKg !== null &&
+    currentWeightKg > prMaxWeightKg
+  const isNewVolumePR = currentVolumeKg > (personalRecord?.maxVolume || 0)
 
   return (
     <div className="mt-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-3">
@@ -125,7 +140,7 @@ export default function ExerciseHistory({
             Última vez ({lastWorkout.daysAgo === 0 ? "hoy" : `hace ${lastWorkout.daysAgo} día${lastWorkout.daysAgo !== 1 ? "s" : ""}`}):
           </span>
         </div>
-        {currentVolume > 0 && (
+        {currentVolumeKg > 0 && (
           <div className="flex items-center gap-1">
             {isImproving && (
               <span className="flex items-center text-green-600 dark:text-green-400 text-sm font-medium">
@@ -145,9 +160,9 @@ export default function ExerciseHistory({
 
       <div className="mt-2 flex items-center justify-between">
         <div className="text-gray-900 dark:text-white font-medium">
-          {lastWorkout.weight !== null ? `${lastWorkout.weight}kg` : "Sin peso"} × {lastWorkout.reps} × {lastWorkout.sets} sets
+          {lastWorkout.weight !== null ? `${lastWorkout.weight}${lastWorkout.weightUnit}` : "Sin peso"} × {lastWorkout.reps} × {lastWorkout.sets} sets
           <span className="text-gray-500 dark:text-gray-400 text-sm ml-2">
-            (Vol: {Math.round(lastWorkout.volume)})
+            (Vol: {Math.round(lastVolumeKg)} kg)
           </span>
         </div>
         <button
@@ -177,7 +192,7 @@ export default function ExerciseHistory({
                     : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300"
                 }`}
               >
-                <span className="font-medium">Peso:</span> {personalRecord.maxWeight}kg
+                <span className="font-medium">Peso:</span> {personalRecord.maxWeight}{personalRecord.maxWeightUnit ?? "kg"}
                 {isNewWeightPR && " (Nuevo PR!)"}
               </div>
             )}
@@ -189,7 +204,7 @@ export default function ExerciseHistory({
                     : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300"
                 }`}
               >
-                <span className="font-medium">Volumen:</span> {Math.round(personalRecord.maxVolume)}
+                <span className="font-medium">Volumen:</span> {Math.round(personalRecord.maxVolume)} kg
                 {isNewVolumePR && " (Nuevo PR!)"}
               </div>
             )}

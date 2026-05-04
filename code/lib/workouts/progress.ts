@@ -13,14 +13,15 @@ function toKg(weight: number | null, weightUnit: string): number | null {
 }
 
 export interface PersonalRecord {
-  // Weight PR (heaviest weight used)
+  // Weight PR (heaviest weight used) — value/unit preserve the unit the user logged
   maxWeight: {
     value: number | null
+    unit: string | null
     date: Date | null
     workoutId: string | null
     isCurrentPR: boolean
   }
-  // Volume PR (highest total volume = sets * reps * weight)
+  // Volume PR (highest total volume = sets * reps * weight, compared in kg)
   maxVolume: {
     value: number
     date: Date | null
@@ -77,10 +78,13 @@ export async function getPersonalRecords(
   // Calculate PRs
   let maxWeight: PersonalRecord["maxWeight"] = {
     value: null,
+    unit: null,
     date: null,
     workoutId: null,
     isCurrentPR: false,
   }
+  // Track the heaviest weight normalized to kg to compare fairly across units
+  let maxWeightKg: number | null = null
 
   let maxVolume: PersonalRecord["maxVolume"] = {
     value: 0,
@@ -97,14 +101,16 @@ export async function getPersonalRecords(
   }
 
   for (const exercise of exercises) {
-    const weight = toKg(exercise.weight, exercise.weightUnit)
-    const volume = exercise.sets * exercise.reps * (weight || 0)
+    const weightKg = toKg(exercise.weight, exercise.weightUnit)
+    const volume = exercise.sets * exercise.reps * (weightKg || 0)
     const reps = exercise.reps
 
-    // Check weight PR
-    if (weight !== null && (maxWeight.value === null || weight > maxWeight.value)) {
+    // Check weight PR — compare in kg, but preserve the user's original value/unit for display
+    if (weightKg !== null && (maxWeightKg === null || weightKg > maxWeightKg)) {
+      maxWeightKg = weightKg
       maxWeight = {
-        value: weight,
+        value: exercise.weight,
+        unit: exercise.weightUnit,
         date: exercise.workout.date,
         workoutId: exercise.workout.id,
         isCurrentPR: exercise.id === currentExerciseId,

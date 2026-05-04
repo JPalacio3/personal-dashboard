@@ -262,6 +262,7 @@ export default function CollapsibleExerciseCard({
               currentSets={sets || 0}
               currentReps={reps || 0}
               currentWeight={weight ?? null}
+              currentWeightUnit={weightUnit as "kg" | "lbs"}
               onUseLastValues={(s, r, w) => {
                 form.setValue(`exercises.${index}.sets`, s)
                 form.setValue(`exercises.${index}.reps`, r)
