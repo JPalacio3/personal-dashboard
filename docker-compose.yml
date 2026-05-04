@@ -87,6 +87,8 @@ services:
       NEXTAUTH_URL: https://dashboard.malacaran8n.uk
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
       AUTH_TRUST_HOST: "true"
+      # Mobile app JWT (separate from NextAuth web cookies)
+      MOBILE_JWT_SALT: ${MOBILE_JWT_SALT}
       REDIS_URL: redis://:${DASHBOARD_REDIS_PASSWORD}@dashboard-redis:6379
       # Email service
       RESEND_API_KEY: ${RESEND_API_KEY}
