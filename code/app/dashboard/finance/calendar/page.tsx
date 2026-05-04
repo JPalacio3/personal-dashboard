@@ -5,9 +5,11 @@ import {
   getUpcomingOccurrences,
   projectCashFlow,
 } from "@/lib/finance/cashflow"
+import { computeSafeToSpend } from "@/lib/finance/safe-to-spend"
 import FinanceModeTabs from "@/components/finance/FinanceModeTabs"
 import FinanceCalendar from "@/components/finance/calendar/FinanceCalendar"
 import UpcomingBillsList from "@/components/finance/calendar/UpcomingBillsList"
+import SafeToSpendCard from "@/components/finance/SafeToSpendCard"
 
 export default async function FinanceCalendarPage() {
   const user = await requireAuth()
@@ -16,13 +18,14 @@ export default async function FinanceCalendarPage() {
   const calendarStart = startOfWeek(startOfMonth(now), { weekStartsOn: 1 })
   const calendarEnd = endOfWeek(endOfMonth(now), { weekStartsOn: 1 })
 
-  const [accountCount, cardCount, walletCount, billCount, projection, upcoming] = await Promise.all([
+  const [accountCount, cardCount, walletCount, billCount, projection, upcoming, safeToSpend] = await Promise.all([
     prisma.financialAccount.count({ where: { userId: user.id, isActive: true } }),
     prisma.creditCard.count({ where: { userId: user.id, isActive: true } }),
     prisma.onchainWallet.count({ where: { userId: user.id } }),
     prisma.recurringBill.count({ where: { userId: user.id, isActive: true, deletedAt: null } }),
     projectCashFlow(user.id, calendarStart, calendarEnd),
     getUpcomingOccurrences(user.id, 30),
+    computeSafeToSpend(user.id),
   ])
 
   return (
@@ -41,6 +44,12 @@ export default async function FinanceCalendarPage() {
           walletCount={walletCount}
           billCount={billCount}
         />
+
+        {accountCount > 0 && (
+          <div className="mb-6">
+            <SafeToSpendCard data={safeToSpend} compact />
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">

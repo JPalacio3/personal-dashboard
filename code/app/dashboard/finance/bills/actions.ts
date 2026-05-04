@@ -75,6 +75,8 @@ export async function createBill(formData: FormData) {
     })
 
     revalidatePath("/dashboard/finance/bills")
+    revalidatePath("/dashboard/finance")
+    revalidatePath("/dashboard/finance/calendar")
     return { success: true, bill }
   } catch (error: unknown) {
     console.error("Create bill error:", error)
@@ -126,6 +128,8 @@ export async function updateBill(billId: string, formData: FormData) {
     })
 
     revalidatePath("/dashboard/finance/bills")
+    revalidatePath("/dashboard/finance")
+    revalidatePath("/dashboard/finance/calendar")
     revalidatePath(`/dashboard/finance/bills/${billId}`)
     return { success: true, bill }
   } catch (error: unknown) {
@@ -157,6 +161,8 @@ export async function deleteBill(billId: string) {
     })
 
     revalidatePath("/dashboard/finance/bills")
+    revalidatePath("/dashboard/finance")
+    revalidatePath("/dashboard/finance/calendar")
     return { success: true }
   } catch (error: unknown) {
     console.error("Delete bill error:", error)
@@ -187,6 +193,8 @@ export async function toggleBillActive(billId: string) {
     })
 
     revalidatePath("/dashboard/finance/bills")
+    revalidatePath("/dashboard/finance")
+    revalidatePath("/dashboard/finance/calendar")
     return { success: true, bill }
   } catch (error: unknown) {
     console.error("Toggle bill error:", error)
