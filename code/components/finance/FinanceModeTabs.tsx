@@ -10,6 +10,7 @@ import {
   LinkIcon,
   CalculatorIcon,
   ReceiptPercentIcon,
+  CalendarDaysIcon,
 } from "@heroicons/react/24/outline"
 
 interface FinanceModeTabsProps {
@@ -20,6 +21,7 @@ interface FinanceModeTabsProps {
 }
 
 const tabs = [
+  { href: "/dashboard/finance/calendar", label: "Calendario", icon: CalendarDaysIcon },
   { href: "/dashboard/finance", label: "Transacciones", icon: ArrowsRightLeftIcon },
   { href: "/dashboard/finance/bills", label: "Bills", countKey: "billCount" as const, icon: ReceiptPercentIcon },
   { href: "/dashboard/finance/accounts", label: "Cuentas", countKey: "accountCount" as const, icon: WalletIcon },
