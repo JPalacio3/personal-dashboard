@@ -22,7 +22,11 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
 } from "@heroicons/react/24/outline"
-import type { BillOccurrence, CashflowProjection } from "@/lib/finance/cashflow"
+import type {
+  BillOccurrence,
+  CashflowProjection,
+  InstallmentOccurrence,
+} from "@/lib/finance/cashflow"
 import DayDetailDrawer from "./DayDetailDrawer"
 
 interface FinanceCalendarProps {
@@ -91,6 +95,16 @@ export default function FinanceCalendar({ initialProjection, compact = false }: 
     return m
   }, [projection])
 
+  const installmentsByDay = useMemo(() => {
+    const m = new Map<string, InstallmentOccurrence[]>()
+    for (const occ of projection.installmentOccurrences ?? []) {
+      const list = m.get(occ.date) ?? []
+      list.push(occ)
+      m.set(occ.date, list)
+    }
+    return m
+  }, [projection])
+
   const handleDayClick = (day: Date) => {
     setSelectedDay(day)
   }
@@ -102,6 +116,7 @@ export default function FinanceCalendar({ initialProjection, compact = false }: 
   const selectedKey = selectedDay ? format(selectedDay, "yyyy-MM-dd") : null
   const selectedDayData = selectedKey ? dayMap.get(selectedKey) : undefined
   const selectedDayBills = selectedKey ? occurrencesByDay.get(selectedKey) ?? [] : []
+  const selectedDayInstallments = selectedKey ? installmentsByDay.get(selectedKey) ?? [] : []
 
   return (
     <>
@@ -261,6 +276,7 @@ export default function FinanceCalendar({ initialProjection, compact = false }: 
         startBalance={projection.startBalance}
         dayData={selectedDayData ?? null}
         bills={selectedDayBills}
+        installments={selectedDayInstallments}
       />
     </>
   )

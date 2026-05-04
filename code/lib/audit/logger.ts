@@ -32,6 +32,10 @@ export type AuditAction =
   | "BILL_CREATED"
   | "BILL_UPDATED"
   | "BILL_DELETED"
+  | "INSTALLMENT_CREATED"
+  | "INSTALLMENT_UPDATED"
+  | "INSTALLMENT_DELETED"
+  | "INSTALLMENT_PAID"
   // Nutrition Module
   | "MEAL_CREATED"
   | "MEAL_UPDATED"

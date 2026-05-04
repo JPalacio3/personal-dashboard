@@ -6,6 +6,7 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   CreditCardIcon,
+  ReceiptPercentIcon,
   WalletIcon,
 } from "@heroicons/react/24/outline"
 import {
@@ -15,7 +16,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import type { BillOccurrence, CashflowDay } from "@/lib/finance/cashflow"
+import type {
+  BillOccurrence,
+  CashflowDay,
+  InstallmentOccurrence,
+} from "@/lib/finance/cashflow"
 
 interface DayDetailDrawerProps {
   open: boolean
@@ -24,6 +29,7 @@ interface DayDetailDrawerProps {
   startBalance: number
   dayData: CashflowDay | null
   bills: BillOccurrence[]
+  installments?: InstallmentOccurrence[]
 }
 
 const fmtMXN = new Intl.NumberFormat("es-MX", {
@@ -42,6 +48,12 @@ const KIND_LABEL: Record<string, string> = {
   OTHER: "Otro",
 }
 
+const INSTALLMENT_KIND_LABEL: Record<string, string> = {
+  CC_MSI: "MSI",
+  PERSONAL_LOAN: "Préstamo",
+  BNPL: "BNPL",
+}
+
 export default function DayDetailDrawer({
   open,
   onClose,
@@ -49,6 +61,7 @@ export default function DayDetailDrawer({
   startBalance,
   dayData,
   bills,
+  installments = [],
 }: DayDetailDrawerProps) {
   if (!date) return null
 
@@ -59,6 +72,7 @@ export default function DayDetailDrawer({
 
   const incomeBills = bills.filter((b) => b.isIncome)
   const expenseBills = bills.filter((b) => !b.isIncome)
+  const hasItems = bills.length + installments.length > 0
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -131,9 +145,11 @@ export default function DayDetailDrawer({
           </span>
         </div>
 
-        {bills.length === 0 ? (
+        {!hasItems ? (
           <div className="mt-6 text-center py-8 border border-dashed border-gray-200 dark:border-gray-700 rounded-lg">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Sin bills proyectados este día.</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Sin bills ni mensualidades proyectados este día.
+            </p>
           </div>
         ) : (
           <div className="mt-6 space-y-4">
@@ -143,10 +159,62 @@ export default function DayDetailDrawer({
             {expenseBills.length > 0 && (
               <BillSection title="Egresos" bills={expenseBills} accent="expense" />
             )}
+            {installments.length > 0 && (
+              <InstallmentSection installments={installments} />
+            )}
           </div>
         )}
       </SheetContent>
     </Sheet>
+  )
+}
+
+function InstallmentSection({ installments }: { installments: InstallmentOccurrence[] }) {
+  return (
+    <div>
+      <div className="flex items-center gap-2 mb-2">
+        <ReceiptPercentIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          Mensualidades
+        </h4>
+      </div>
+      <div className="space-y-2">
+        {installments.map((inst) => (
+          <div
+            key={`${inst.installmentId}-${inst.date}`}
+            className="p-3 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                  {inst.name}
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  {INSTALLMENT_KIND_LABEL[inst.kind] ?? inst.kind} ·{" "}
+                  {inst.installmentNumber}/{inst.totalInstallments}
+                </p>
+                {(inst.fromAccountName || inst.creditCardName) && (
+                  <div className="flex items-center gap-1 mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                    {inst.fromAccountName ? (
+                      <>
+                        <WalletIcon className="h-3 w-3" /> {inst.fromAccountName}
+                      </>
+                    ) : (
+                      <>
+                        <CreditCardIcon className="h-3 w-3" /> {inst.creditCardName}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+              <p className="text-sm font-semibold text-violet-600 dark:text-violet-400 shrink-0">
+                −{fmtMXN.format(inst.amount)}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 

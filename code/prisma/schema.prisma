@@ -52,6 +52,7 @@ model User {
   fiscalCalculations FiscalIsrCalculation[]
   syncDevices        SyncDevice[]
   recurringBills     RecurringBill[]
+  installmentDebts   InstallmentDebt[]
 
   @@map("users")
 }
@@ -385,9 +386,10 @@ model FinancialAccount {
   updatedAt   DateTime    @updatedAt
   deletedAt   DateTime?
 
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions   Transaction[]   @relation("TransactionFromAccount")
-  recurringBills RecurringBill[] @relation("RecurringBillFromAccount")
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions     Transaction[]     @relation("TransactionFromAccount")
+  recurringBills   RecurringBill[]   @relation("RecurringBillFromAccount")
+  installmentDebts InstallmentDebt[] @relation("InstallmentFromAccount")
 
   @@index([userId, isActive])
   @@index([userId, updatedAt])
@@ -396,31 +398,32 @@ model FinancialAccount {
 }
 
 model CreditCard {
-  id                 String    @id @default(cuid())
+  id                 String  @id @default(cuid())
   userId             String
   name               String
   creditLimit        Float
-  currentBalance     Float     @default(0)
+  currentBalance     Float   @default(0)
   annualInterestRate Float
   cutoffDay          Int // 1-31
   paymentDay         Int // 1-31
   icon               String?
   color              String?
-  sortOrder          Int       @default(0)
-  isActive           Boolean   @default(true)
+  sortOrder          Int     @default(0)
+  isActive           Boolean @default(true)
 
   // A4: payment optimizer fields
   minimumPaymentRate   Float     @default(0.05) // fraction of statement balance, e.g. 0.05 = 5%
   lastStatementBalance Float?
   lastStatementDate    DateTime?
 
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
-  deletedAt          DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions   Transaction[]   @relation("TransactionCreditCard")
-  recurringBills RecurringBill[] @relation("RecurringBillCreditCard")
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions     Transaction[]     @relation("TransactionCreditCard")
+  recurringBills   RecurringBill[]   @relation("RecurringBillCreditCard")
+  installmentDebts InstallmentDebt[] @relation("InstallmentCreditCard")
 
   @@index([userId, isActive])
   @@index([userId, cutoffDay])
@@ -893,7 +896,7 @@ model CatalogItem {
   fiscalDeductionsAsCategory FiscalDeduction[] @relation("FiscalDeductionCategory")
 
   // Bills Module Relations
-  recurringBillsAsCategory        RecurringBill[]   @relation("RecurringBillCategory")
+  recurringBillsAsCategory RecurringBill[] @relation("RecurringBillCategory")
 
   // Indexes
   @@unique([catalogType, slug, userId]) // Prevent duplicate slugs per catalog type per user
@@ -1292,31 +1295,31 @@ enum BillKind {
 }
 
 model RecurringBill {
-  id                  String              @id @default(cuid())
-  userId              String
-  name                String
-  kind                BillKind
-  amount              Float
-  currency            String              @default("MXN")
-  frequency           RecurrenceFrequency
-  dayOfMonth          Int?                // 1-31, used by MONTHLY/BIMONTHLY/QUARTERLY/YEARLY
-  dayOfWeek           Int?                // 0-6 (Sun-Sat), used by WEEKLY/BIWEEKLY
-  startDate           DateTime
-  endDate             DateTime?
-  fromAccountId       String?
-  creditCardId        String?
-  categoryId          String?
-  isAutoCharge        Boolean             @default(false)
-  reminderDaysBefore  Int                 @default(3)
-  isIncome            Boolean             @default(false)
-  isActive            Boolean             @default(true)
-  notes               String?
-  icon                String?
-  color               String?
-  lastChargedAt       DateTime?
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
-  deletedAt           DateTime?
+  id                 String              @id @default(cuid())
+  userId             String
+  name               String
+  kind               BillKind
+  amount             Float
+  currency           String              @default("MXN")
+  frequency          RecurrenceFrequency
+  dayOfMonth         Int? // 1-31, used by MONTHLY/BIMONTHLY/QUARTERLY/YEARLY
+  dayOfWeek          Int? // 0-6 (Sun-Sat), used by WEEKLY/BIWEEKLY
+  startDate          DateTime
+  endDate            DateTime?
+  fromAccountId      String?
+  creditCardId       String?
+  categoryId         String?
+  isAutoCharge       Boolean             @default(false)
+  reminderDaysBefore Int                 @default(3)
+  isIncome           Boolean             @default(false)
+  isActive           Boolean             @default(true)
+  notes              String?
+  icon               String?
+  color              String?
+  lastChargedAt      DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  deletedAt          DateTime?
 
   user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   fromAccount FinancialAccount? @relation("RecurringBillFromAccount", fields: [fromAccountId], references: [id], onDelete: SetNull)
@@ -1329,4 +1332,46 @@ model RecurringBill {
   @@index([creditCardId])
   @@index([categoryId])
   @@map("recurring_bills")
+}
+
+// ============================================
+// INSTALLMENT DEBTS (Track A - Finance, A5)
+// ============================================
+
+enum InstallmentKind {
+  CC_MSI
+  PERSONAL_LOAN
+  BNPL
+}
+
+model InstallmentDebt {
+  id                String          @id @default(cuid())
+  userId            String
+  name              String
+  kind              InstallmentKind
+  principal         Float
+  currency          String          @default("MXN")
+  installmentAmount Float
+  totalInstallments Int
+  paidInstallments  Int             @default(0)
+  startDate         DateTime
+  paymentDay        Int
+  creditCardId      String?
+  fromAccountId     String?
+  interestRate      Float           @default(0)
+  notes             String?
+  isActive          Boolean         @default(true)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  deletedAt         DateTime?
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creditCard  CreditCard?       @relation("InstallmentCreditCard", fields: [creditCardId], references: [id], onDelete: SetNull)
+  fromAccount FinancialAccount? @relation("InstallmentFromAccount", fields: [fromAccountId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isActive])
+  @@index([userId, paymentDay])
+  @@index([creditCardId])
+  @@index([fromAccountId])
+  @@map("installment_debts")
 }

@@ -11,6 +11,7 @@ import {
   CalculatorIcon,
   ReceiptPercentIcon,
   CalendarDaysIcon,
+  BanknotesIcon,
 } from "@heroicons/react/24/outline"
 
 interface FinanceModeTabsProps {
@@ -18,12 +19,14 @@ interface FinanceModeTabsProps {
   cardCount?: number
   walletCount?: number
   billCount?: number
+  installmentCount?: number
 }
 
 const tabs = [
   { href: "/dashboard/finance/calendar", label: "Calendario", icon: CalendarDaysIcon },
   { href: "/dashboard/finance", label: "Transacciones", icon: ArrowsRightLeftIcon },
   { href: "/dashboard/finance/bills", label: "Bills", countKey: "billCount" as const, icon: ReceiptPercentIcon },
+  { href: "/dashboard/finance/debts", label: "Deudas", countKey: "installmentCount" as const, icon: BanknotesIcon },
   { href: "/dashboard/finance/accounts", label: "Cuentas", countKey: "accountCount" as const, icon: WalletIcon },
   { href: "/dashboard/finance/cards", label: "Tarjetas", countKey: "cardCount" as const, icon: CreditCardIcon },
   { href: "/dashboard/finance/progress", label: "Progreso", icon: ChartBarIcon },
@@ -31,10 +34,22 @@ const tabs = [
   { href: "/dashboard/finance/fiscal", label: "Fiscal", icon: CalculatorIcon },
 ]
 
-export default function FinanceModeTabs({ accountCount, cardCount, walletCount, billCount }: FinanceModeTabsProps) {
+export default function FinanceModeTabs({
+  accountCount,
+  cardCount,
+  walletCount,
+  billCount,
+  installmentCount,
+}: FinanceModeTabsProps) {
   const pathname = usePathname()
 
-  const counts: Record<string, number | undefined> = { accountCount, cardCount, walletCount, billCount }
+  const counts: Record<string, number | undefined> = {
+    accountCount,
+    cardCount,
+    walletCount,
+    billCount,
+    installmentCount,
+  }
 
   return (
     <div className="flex overflow-x-auto scrollbar-hide gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1 mb-6">

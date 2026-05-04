@@ -1,7 +1,11 @@
 import { addDays, format, isAfter, isBefore, isSameDay, startOfDay } from "date-fns"
-import type { BillKind } from "@prisma/client"
+import type { BillKind, InstallmentKind } from "@prisma/client"
 import { prisma } from "@/lib/db/prisma"
 import { expandBillToOccurrences, listActiveBills } from "@/lib/finance/bills"
+import {
+  expandInstallmentsToOccurrences,
+  listActiveInstallments,
+} from "@/lib/finance/installments"
 
 export interface CashflowDay {
   date: string // YYYY-MM-DD
@@ -24,10 +28,23 @@ export interface BillOccurrence {
   categoryName: string | null
 }
 
+export interface InstallmentOccurrence {
+  date: string // YYYY-MM-DD
+  installmentId: string
+  name: string
+  amount: number
+  kind: InstallmentKind
+  installmentNumber: number
+  totalInstallments: number
+  fromAccountName: string | null
+  creditCardName: string | null
+}
+
 export interface CashflowProjection {
   startBalance: number
   days: CashflowDay[]
   occurrences: BillOccurrence[]
+  installmentOccurrences: InstallmentOccurrence[]
 }
 
 /**
@@ -59,9 +76,10 @@ export async function projectCashFlow(
   const end = startOfDay(endDate)
   const today = startOfDay(new Date())
 
-  const [startBalance, bills] = await Promise.all([
+  const [startBalance, bills, installments] = await Promise.all([
     getLiquidBalance(userId),
     listActiveBills(userId),
+    listActiveInstallments(userId),
   ])
 
   // Expand every bill into concrete occurrences inside the window.
@@ -85,12 +103,36 @@ export async function projectCashFlow(
     }
   }
 
-  // Bucket occurrences by day.
+  // Expand pending installments into concrete occurrences inside the window.
+  const installmentOccurrences: InstallmentOccurrence[] = []
+  for (const inst of installments) {
+    const dates = expandInstallmentsToOccurrences(inst, start, end)
+    for (const { number, date } of dates) {
+      installmentOccurrences.push({
+        date: format(date, "yyyy-MM-dd"),
+        installmentId: inst.id,
+        name: inst.name,
+        amount: inst.installmentAmount,
+        kind: inst.kind,
+        installmentNumber: number,
+        totalInstallments: inst.totalInstallments,
+        fromAccountName: inst.fromAccount?.name ?? null,
+        creditCardName: inst.creditCard?.name ?? null,
+      })
+    }
+  }
+
+  // Bucket occurrences by day (bills + installments treated as outflows).
   const byDay = new Map<string, { in: number; out: number }>()
   for (const occ of occurrences) {
     const slot = byDay.get(occ.date) ?? { in: 0, out: 0 }
     if (occ.isIncome) slot.in += occ.amount
     else slot.out += occ.amount
+    byDay.set(occ.date, slot)
+  }
+  for (const occ of installmentOccurrences) {
+    const slot = byDay.get(occ.date) ?? { in: 0, out: 0 }
+    slot.out += occ.amount
     byDay.set(occ.date, slot)
   }
 
@@ -116,7 +158,7 @@ export async function projectCashFlow(
     cursor = addDays(cursor, 1)
   }
 
-  return { startBalance, days, occurrences }
+  return { startBalance, days, occurrences, installmentOccurrences }
 }
 
 /**
