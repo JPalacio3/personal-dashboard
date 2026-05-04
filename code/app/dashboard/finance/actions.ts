@@ -73,6 +73,7 @@ export async function createTransaction(formData: FormData) {
     })
 
     revalidatePath("/dashboard/finance")
+    revalidatePath("/dashboard/finance/calendar")
 
     return { success: true, transaction }
   } catch (error: unknown) {
@@ -112,6 +113,7 @@ export async function deleteTransaction(transactionId: string) {
     })
 
     revalidatePath("/dashboard/finance")
+    revalidatePath("/dashboard/finance/calendar")
 
     return { success: true }
   } catch (error: unknown) {
@@ -190,6 +192,7 @@ export async function updateTransaction(transactionId: string, formData: FormDat
     })
 
     revalidatePath("/dashboard/finance")
+    revalidatePath("/dashboard/finance/calendar")
 
     return { success: true, transaction }
   } catch (error: unknown) {
@@ -429,6 +432,8 @@ export async function createBudget(formData: FormData) {
     })
 
     revalidatePath("/dashboard/budgets")
+    revalidatePath("/dashboard/finance")
+    revalidatePath("/dashboard/finance/calendar")
 
     return { success: true, budget }
   } catch (error: unknown) {
@@ -510,6 +515,8 @@ export async function updateBudget(budgetId: string, formData: FormData) {
     })
 
     revalidatePath("/dashboard/budgets")
+    revalidatePath("/dashboard/finance")
+    revalidatePath("/dashboard/finance/calendar")
 
     return { success: true, budget }
   } catch (error: unknown) {
@@ -549,6 +556,8 @@ export async function deleteBudget(budgetId: string) {
     })
 
     revalidatePath("/dashboard/budgets")
+    revalidatePath("/dashboard/finance")
+    revalidatePath("/dashboard/finance/calendar")
 
     return { success: true }
   } catch (error: unknown) {

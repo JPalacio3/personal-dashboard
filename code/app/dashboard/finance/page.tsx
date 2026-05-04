@@ -2,11 +2,13 @@ import { endOfMonth, endOfWeek, startOfMonth, startOfWeek } from "date-fns"
 import { requireAuth } from "@/lib/auth/utils"
 import { prisma } from "@/lib/db/prisma"
 import { projectCashFlow } from "@/lib/finance/cashflow"
+import { computeSafeToSpend } from "@/lib/finance/safe-to-spend"
 import TransactionList from "@/components/finance/TransactionList"
 import FloatingActionButton from "@/components/ui/FloatingActionButton"
 import Top3CardsWidget from "@/components/finance/cards/Top3CardsWidget"
 import FinanceModeTabs from "@/components/finance/FinanceModeTabs"
 import FinanceCalendar from "@/components/finance/calendar/FinanceCalendar"
+import SafeToSpendCard from "@/components/finance/SafeToSpendCard"
 
 export default async function FinancePage() {
   const user = await requireAuth()
@@ -15,7 +17,7 @@ export default async function FinancePage() {
   const calStart = startOfWeek(startOfMonth(now), { weekStartsOn: 1 })
   const calEnd = endOfWeek(endOfMonth(now), { weekStartsOn: 1 })
 
-  const [transactions, accountCount, cardCount, billCount, accounts, projection] = await Promise.all([
+  const [transactions, accountCount, cardCount, billCount, accounts, projection, safeToSpend] = await Promise.all([
     prisma.transaction.findMany({
       where: { userId: user.id },
       include: {
@@ -39,10 +41,12 @@ export default async function FinancePage() {
       select: { balance: true },
     }),
     projectCashFlow(user.id, calStart, calEnd),
+    computeSafeToSpend(user.id),
   ])
 
   const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0)
   const hasBills = billCount > 0
+  const hasFinanceData = accountCount > 0
 
   return (
     <div className="p-8">
@@ -59,6 +63,13 @@ export default async function FinancePage() {
           cardCount={cardCount}
           billCount={billCount}
         />
+
+        {/* Safe-to-Spend hero card */}
+        {hasFinanceData && (
+          <div className="mb-4">
+            <SafeToSpendCard data={safeToSpend} />
+          </div>
+        )}
 
         {/* Summary Widgets */}
         {(accountCount > 0 || cardCount > 0) && (
