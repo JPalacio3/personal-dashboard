@@ -36,6 +36,9 @@ interface CreditCardFormProps {
     paymentDay: number
     icon?: string | null
     color?: string | null
+    minimumPaymentRate?: number | null
+    lastStatementBalance?: number | null
+    lastStatementDate?: Date | string | null
   }
   onCancel?: () => void
 }
@@ -54,6 +57,17 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
   const [cutoffDay, setCutoffDay] = useState(card?.cutoffDay?.toString() || "")
   const [paymentDay, setPaymentDay] = useState(card?.paymentDay?.toString() || "")
   const [color, setColor] = useState(card?.color || "#3B82F6")
+  const [minimumPaymentPct, setMinimumPaymentPct] = useState(
+    card?.minimumPaymentRate != null ? (card.minimumPaymentRate * 100).toString() : "5",
+  )
+  const [lastStatementBalance, setLastStatementBalance] = useState(
+    card?.lastStatementBalance != null ? card.lastStatementBalance.toString() : "",
+  )
+  const [lastStatementDate, setLastStatementDate] = useState(
+    card?.lastStatementDate
+      ? new Date(card.lastStatementDate).toISOString().substring(0, 10)
+      : "",
+  )
 
   const isEditing = !!card
   const [hasChanges, setHasChanges] = useState(false)
@@ -76,6 +90,10 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
       formData.append("paymentDay", paymentDay)
       formData.append("icon", "💳")
       formData.append("color", color)
+      const minRate = parseFloat(minimumPaymentPct)
+      if (!Number.isNaN(minRate)) formData.append("minimumPaymentRate", (minRate / 100).toString())
+      if (lastStatementBalance) formData.append("lastStatementBalance", lastStatementBalance)
+      if (lastStatementDate) formData.append("lastStatementDate", lastStatementDate)
 
       const result = card
         ? await updateCreditCard(card.id, formData)
@@ -189,6 +207,59 @@ export default function CreditCardForm({ card, onCancel }: CreditCardFormProps) 
             </div>
           </div>
         </div>
+
+        <details className="rounded-md border border-gray-200 dark:border-gray-700 p-3">
+          <summary className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
+            Optimizer de pagos (opcional)
+          </summary>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+            Datos para calcular cuánto pagar antes del corte y simular intereses si pagas el mínimo.
+          </p>
+
+          <div className="grid grid-cols-2 gap-4 mt-3">
+            <div>
+              <Label>
+                Pago mínimo (%) <HelpTooltip text="Porcentaje del saldo que el banco exige como mínimo. Default 5%. Aparece en tu estado de cuenta." />
+              </Label>
+              <Input
+                type="number"
+                value={minimumPaymentPct}
+                onChange={(e) => { setMinimumPaymentPct(e.target.value); markChanged() }}
+                min="0"
+                max="100"
+                step="0.1"
+                className="mt-1"
+                placeholder="5"
+              />
+            </div>
+            <div>
+              <Label>
+                Saldo al último corte <HelpTooltip text="Monto exacto del estado de cuenta más reciente. Si lo registras, sabrás exactamente cuánto pagar antes del DD de pago para no generar intereses." />
+              </Label>
+              <Input
+                type="number"
+                value={lastStatementBalance}
+                onChange={(e) => { setLastStatementBalance(e.target.value); markChanged() }}
+                min="0"
+                step="0.01"
+                className="mt-1"
+                placeholder="0.00"
+              />
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <Label>
+              Fecha del último corte <HelpTooltip text="Fecha de cierre del último periodo de facturación." />
+            </Label>
+            <Input
+              type="date"
+              value={lastStatementDate}
+              onChange={(e) => { setLastStatementDate(e.target.value); markChanged() }}
+              className="mt-1"
+            />
+          </div>
+        </details>
 
         <div>
           <Label>Color <HelpTooltip text="Color para identificar visualmente tu tarjeta en el dashboard. Puramente estetico." /></Label>

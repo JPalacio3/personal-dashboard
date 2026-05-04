@@ -10,6 +10,10 @@ export async function createCreditCard(formData: FormData) {
   try {
     const user = await requireAuth()
 
+    const minRateRaw = formData.get("minimumPaymentRate") as string | null
+    const stmtBalanceRaw = formData.get("lastStatementBalance") as string | null
+    const stmtDateRaw = formData.get("lastStatementDate") as string | null
+
     const rawData = {
       name: formData.get("name"),
       creditLimit: parseFloat(formData.get("creditLimit") as string),
@@ -19,6 +23,9 @@ export async function createCreditCard(formData: FormData) {
       paymentDay: parseInt(formData.get("paymentDay") as string),
       icon: formData.get("icon") || null,
       color: formData.get("color") || null,
+      minimumPaymentRate: minRateRaw ? parseFloat(minRateRaw) : undefined,
+      lastStatementBalance: stmtBalanceRaw ? parseFloat(stmtBalanceRaw) : null,
+      lastStatementDate: stmtDateRaw ? stmtDateRaw : null,
     }
 
     const validatedData = CreditCardSchema.parse(rawData)
@@ -34,6 +41,11 @@ export async function createCreditCard(formData: FormData) {
         paymentDay: validatedData.paymentDay,
         icon: validatedData.icon,
         color: validatedData.color,
+        ...(validatedData.minimumPaymentRate != null && { minimumPaymentRate: validatedData.minimumPaymentRate }),
+        lastStatementBalance: validatedData.lastStatementBalance ?? null,
+        lastStatementDate: validatedData.lastStatementDate
+          ? new Date(validatedData.lastStatementDate)
+          : null,
       },
     })
 
@@ -69,6 +81,10 @@ export async function updateCreditCard(cardId: string, formData: FormData) {
       return { success: false, error: "Tarjeta no encontrada" }
     }
 
+    const minRateRaw = formData.get("minimumPaymentRate") as string | null
+    const stmtBalanceRaw = formData.get("lastStatementBalance") as string | null
+    const stmtDateRaw = formData.get("lastStatementDate") as string | null
+
     const rawData = {
       name: formData.get("name"),
       creditLimit: parseFloat(formData.get("creditLimit") as string),
@@ -78,6 +94,9 @@ export async function updateCreditCard(cardId: string, formData: FormData) {
       paymentDay: parseInt(formData.get("paymentDay") as string),
       icon: formData.get("icon") || null,
       color: formData.get("color") || null,
+      minimumPaymentRate: minRateRaw ? parseFloat(minRateRaw) : undefined,
+      lastStatementBalance: stmtBalanceRaw ? parseFloat(stmtBalanceRaw) : null,
+      lastStatementDate: stmtDateRaw ? stmtDateRaw : null,
     }
 
     const validatedData = CreditCardSchema.parse(rawData)
@@ -93,6 +112,11 @@ export async function updateCreditCard(cardId: string, formData: FormData) {
         paymentDay: validatedData.paymentDay,
         icon: validatedData.icon,
         color: validatedData.color,
+        ...(validatedData.minimumPaymentRate != null && { minimumPaymentRate: validatedData.minimumPaymentRate }),
+        lastStatementBalance: validatedData.lastStatementBalance ?? null,
+        lastStatementDate: validatedData.lastStatementDate
+          ? new Date(validatedData.lastStatementDate)
+          : null,
       },
     })
 

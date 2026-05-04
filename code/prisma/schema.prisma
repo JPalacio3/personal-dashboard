@@ -408,6 +408,12 @@ model CreditCard {
   color              String?
   sortOrder          Int       @default(0)
   isActive           Boolean   @default(true)
+
+  // A4: payment optimizer fields
+  minimumPaymentRate   Float     @default(0.05) // fraction of statement balance, e.g. 0.05 = 5%
+  lastStatementBalance Float?
+  lastStatementDate    DateTime?
+
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   deletedAt          DateTime?
