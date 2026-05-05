@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/prisma"
 import ProfileForm from "@/components/settings/ProfileForm"
 import PasswordForm from "@/components/settings/PasswordForm"
 import BackupManager from "@/components/settings/BackupManager"
+import CardioProfileForm from "@/components/settings/CardioProfileForm"
 import { ThemeToggle } from "@/components/theme/ThemeToggle"
 import { getExportCounts } from "@/lib/backup/export"
 import Link from "next/link"
@@ -11,9 +12,13 @@ import { SparklesIcon, FolderIcon, ChevronRightIcon, CloudArrowDownIcon } from "
 export default async function SettingsPage() {
   const user = await requireAuth()
 
-  const [profile, exportCounts] = await Promise.all([
+  const [profile, cardioProfile, exportCounts] = await Promise.all([
     prisma.profile.findUnique({
       where: { userId: user.id },
+    }),
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: { maxHeartRate: true, restingHeartRate: true },
     }),
     getExportCounts(user.id),
   ])
@@ -98,6 +103,10 @@ export default async function SettingsPage() {
 
           <ThemeToggle />
           <ProfileForm user={user} profile={profile} />
+          <CardioProfileForm
+            maxHeartRate={cardioProfile?.maxHeartRate ?? null}
+            restingHeartRate={cardioProfile?.restingHeartRate ?? null}
+          />
           <PasswordForm />
 
           {/* Backup Section */}

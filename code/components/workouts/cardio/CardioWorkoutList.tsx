@@ -138,7 +138,12 @@ export default function CardioWorkoutList({ workouts, mode }: CardioWorkoutListP
         <div key={workout.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
           <div className="flex justify-between items-start mb-3">
             <div className="flex-1">
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{workout.name}</h3>
+              <Link
+                href={`/dashboard/workouts/${workout.id}`}
+                className="text-xl font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition"
+              >
+                {workout.name}
+              </Link>
               <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
                 {new Date(workout.date).toLocaleDateString("es-MX", {
                   timeZone: "America/Mexico_City",

@@ -42,7 +42,12 @@ export default async function EditWorkoutPage({
           equipment: true,
         },
       },
-      cardioSession: true,
+      cardioSession: {
+        include: {
+          splits: { orderBy: { splitNumber: "asc" } },
+          heartRateZones: { orderBy: { zone: "asc" } },
+        },
+      },
     },
   })
 

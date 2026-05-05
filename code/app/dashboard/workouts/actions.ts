@@ -4,10 +4,61 @@ import { revalidatePath } from "next/cache"
 import { requireAuth } from "@/lib/auth/utils"
 import { prisma } from "@/lib/db/prisma"
 import { WorkoutWithExercisesSchema, CardioWorkoutSchema } from "@/lib/validations/workouts"
-import { WorkoutType } from "@prisma/client"
+import { Prisma, WorkoutType } from "@prisma/client"
 import { createAuditLog } from "@/lib/audit/logger"
 import { getCatalogItemById } from "@/lib/catalog/queries"
 import { detectAndRecordPRs } from "@/lib/workouts/prs"
+import { calculateSplits } from "@/lib/workouts/cardio/splits"
+import type { SplitInput, HrZoneInput, GpsPoint } from "@/lib/validations/workouts"
+
+type CardioSessionExtras = {
+  splits?: SplitInput[]
+  heartRateZones?: HrZoneInput[]
+  gpsTrace?: GpsPoint[] | null
+  maxHeartRate?: number | null
+  distance?: number | null
+  duration?: number
+  distanceUnit?: string
+}
+
+function pickExtras(session: unknown, durationMin?: number): CardioSessionExtras {
+  const s = (session as Record<string, unknown>) || {}
+  return {
+    splits: Array.isArray(s.splits) ? (s.splits as SplitInput[]) : undefined,
+    heartRateZones: Array.isArray(s.heartRateZones)
+      ? (s.heartRateZones as HrZoneInput[])
+      : undefined,
+    gpsTrace: Array.isArray(s.gpsTrace) ? (s.gpsTrace as GpsPoint[]) : null,
+    maxHeartRate:
+      typeof s.maxHeartRate === "number"
+        ? (s.maxHeartRate as number)
+        : null,
+    distance: typeof s.distance === "number" ? s.distance : null,
+    duration: durationMin,
+    distanceUnit: typeof s.distanceUnit === "string" ? (s.distanceUnit as string) : "km",
+  }
+}
+
+/**
+ * Generate splits server-side when the user provided distance+duration but no
+ * manual splits. Keeps user-entered splits untouched.
+ */
+function resolveSplits(extras: CardioSessionExtras): SplitInput[] {
+  if (extras.splits && extras.splits.length > 0) return extras.splits
+  if (!extras.distance || !extras.duration) return []
+  return calculateSplits({
+    distance: extras.distance,
+    duration: extras.duration * 60, // form gives minutes; lib expects seconds
+    unit: extras.distanceUnit === "m" ? "m" : "km",
+  }).map((s) => ({
+    splitNumber: s.splitNumber,
+    distance: s.distance,
+    duration: s.duration,
+    pace: s.pace ?? null,
+    avgHeartRate: null,
+    elevationGain: s.elevationGain ?? null,
+  }))
+}
 
 export async function createWorkout(formData: FormData) {
   try {
@@ -330,6 +381,9 @@ export async function createCardioWorkout(formData: FormData) {
 
     const validatedData = CardioWorkoutSchema.parse(rawData)
 
+    const extras = pickExtras(validatedData.session, validatedData.duration)
+    const splitsToWrite = resolveSplits(extras)
+
     const workout = await prisma.$transaction(async (tx) => {
       const newWorkout = await tx.workout.create({
         data: {
@@ -343,7 +397,7 @@ export async function createCardioWorkout(formData: FormData) {
         },
       })
 
-      await tx.cardioSession.create({
+      const session = await tx.cardioSession.create({
         data: {
           workoutId: newWorkout.id,
           distance: validatedData.session.distance,
@@ -353,11 +407,38 @@ export async function createCardioWorkout(formData: FormData) {
           maxSpeed: "maxSpeed" in validatedData.session ? validatedData.session.maxSpeed : undefined,
           elevationGain: "elevationGain" in validatedData.session ? validatedData.session.elevationGain : undefined,
           avgHeartRate: "avgHeartRate" in validatedData.session ? validatedData.session.avgHeartRate : undefined,
+          maxHeartRate: extras.maxHeartRate ?? undefined,
+          gpsTrace: extras.gpsTrace && extras.gpsTrace.length > 0 ? extras.gpsTrace : undefined,
           laps: "laps" in validatedData.session ? validatedData.session.laps : undefined,
           poolSize: "poolSize" in validatedData.session ? (validatedData.session.poolSize ? parseInt(validatedData.session.poolSize) : undefined) : undefined,
           strokeType: "strokeType" in validatedData.session ? validatedData.session.strokeType : undefined,
         },
       })
+
+      if (splitsToWrite.length > 0) {
+        await tx.cardioSplit.createMany({
+          data: splitsToWrite.map((s) => ({
+            sessionId: session.id,
+            splitNumber: s.splitNumber,
+            distance: s.distance,
+            duration: s.duration,
+            pace: s.pace ?? null,
+            avgHeartRate: s.avgHeartRate ?? null,
+            elevationGain: s.elevationGain ?? null,
+          })),
+        })
+      }
+
+      if (extras.heartRateZones && extras.heartRateZones.length > 0) {
+        await tx.cardioHeartRateZone.createMany({
+          data: extras.heartRateZones.map((z) => ({
+            sessionId: session.id,
+            zone: z.zone,
+            durationSeconds: z.durationSeconds,
+            percentageInZone: z.percentageInZone,
+          })),
+        })
+      }
 
       return tx.workout.findUnique({
         where: { id: newWorkout.id },
@@ -368,7 +449,12 @@ export async function createCardioWorkout(formData: FormData) {
     await createAuditLog({
       userId: user.id,
       action: "WORKOUT_CREATED",
-      metadata: { workoutId: workout?.id, workoutName: validatedData.name, type: validatedData.type },
+      metadata: {
+        workoutId: workout?.id,
+        workoutName: validatedData.name,
+        type: validatedData.type,
+        splitCount: splitsToWrite.length,
+      },
     })
 
     revalidatePath("/dashboard/workouts")
@@ -404,6 +490,9 @@ export async function updateCardioWorkout(workoutId: string, formData: FormData)
 
     const validatedData = CardioWorkoutSchema.parse(rawData)
 
+    const extras = pickExtras(validatedData.session, validatedData.duration)
+    const splitsToWrite = resolveSplits(extras)
+
     const workout = await prisma.$transaction(async (tx) => {
       await tx.workout.update({
         where: { id: workoutId },
@@ -417,7 +506,7 @@ export async function updateCardioWorkout(workoutId: string, formData: FormData)
         },
       })
 
-      await tx.cardioSession.upsert({
+      const session = await tx.cardioSession.upsert({
         where: { workoutId },
         create: {
           workoutId,
@@ -428,6 +517,8 @@ export async function updateCardioWorkout(workoutId: string, formData: FormData)
           maxSpeed: "maxSpeed" in validatedData.session ? validatedData.session.maxSpeed : undefined,
           elevationGain: "elevationGain" in validatedData.session ? validatedData.session.elevationGain : undefined,
           avgHeartRate: "avgHeartRate" in validatedData.session ? validatedData.session.avgHeartRate : undefined,
+          maxHeartRate: extras.maxHeartRate ?? undefined,
+          gpsTrace: extras.gpsTrace && extras.gpsTrace.length > 0 ? extras.gpsTrace : undefined,
           laps: "laps" in validatedData.session ? validatedData.session.laps : undefined,
           poolSize: "poolSize" in validatedData.session ? (validatedData.session.poolSize ? parseInt(validatedData.session.poolSize) : undefined) : undefined,
           strokeType: "strokeType" in validatedData.session ? validatedData.session.strokeType : undefined,
@@ -440,11 +531,44 @@ export async function updateCardioWorkout(workoutId: string, formData: FormData)
           maxSpeed: "maxSpeed" in validatedData.session ? validatedData.session.maxSpeed : null,
           elevationGain: "elevationGain" in validatedData.session ? validatedData.session.elevationGain : null,
           avgHeartRate: "avgHeartRate" in validatedData.session ? validatedData.session.avgHeartRate : null,
+          maxHeartRate: extras.maxHeartRate ?? null,
+          gpsTrace:
+            extras.gpsTrace && extras.gpsTrace.length > 0
+              ? (extras.gpsTrace as unknown as Prisma.InputJsonValue)
+              : Prisma.JsonNull,
           laps: "laps" in validatedData.session ? validatedData.session.laps : null,
           poolSize: "poolSize" in validatedData.session ? (validatedData.session.poolSize ? parseInt(validatedData.session.poolSize) : null) : null,
           strokeType: "strokeType" in validatedData.session ? validatedData.session.strokeType : null,
         },
       })
+
+      // Replace splits and zones (delete + createMany)
+      await tx.cardioSplit.deleteMany({ where: { sessionId: session.id } })
+      if (splitsToWrite.length > 0) {
+        await tx.cardioSplit.createMany({
+          data: splitsToWrite.map((s) => ({
+            sessionId: session.id,
+            splitNumber: s.splitNumber,
+            distance: s.distance,
+            duration: s.duration,
+            pace: s.pace ?? null,
+            avgHeartRate: s.avgHeartRate ?? null,
+            elevationGain: s.elevationGain ?? null,
+          })),
+        })
+      }
+
+      await tx.cardioHeartRateZone.deleteMany({ where: { sessionId: session.id } })
+      if (extras.heartRateZones && extras.heartRateZones.length > 0) {
+        await tx.cardioHeartRateZone.createMany({
+          data: extras.heartRateZones.map((z) => ({
+            sessionId: session.id,
+            zone: z.zone,
+            durationSeconds: z.durationSeconds,
+            percentageInZone: z.percentageInZone,
+          })),
+        })
+      }
 
       return tx.workout.findUnique({
         where: { id: workoutId },
@@ -455,7 +579,12 @@ export async function updateCardioWorkout(workoutId: string, formData: FormData)
     await createAuditLog({
       userId: user.id,
       action: "WORKOUT_UPDATED",
-      metadata: { workoutId, workoutName: validatedData.name, type: validatedData.type },
+      metadata: {
+        workoutId,
+        workoutName: validatedData.name,
+        type: validatedData.type,
+        splitCount: splitsToWrite.length,
+      },
     })
 
     revalidatePath("/dashboard/workouts")

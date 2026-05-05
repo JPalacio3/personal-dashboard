@@ -57,12 +57,42 @@ export const SwimmingSessionSchema = z.object({
   avgHeartRate: z.number().int().min(30).max(250).optional().nullable(),
 })
 
+export const SplitInputSchema = z.object({
+  splitNumber: z.number().int().min(1),
+  distance: z.number().min(0),
+  duration: z.number().int().min(0), // seconds
+  pace: z.number().min(0).optional().nullable(),
+  avgHeartRate: z.number().int().min(30).max(250).optional().nullable(),
+  elevationGain: z.number().min(0).optional().nullable(),
+})
+
+export const HrZoneInputSchema = z.object({
+  zone: z.number().int().min(1).max(5),
+  durationSeconds: z.number().int().min(0),
+  percentageInZone: z.number().min(0).max(100),
+})
+
+export const GpsPointSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  elevation: z.number().optional(),
+  timestamp: z.union([z.string(), z.number()]).optional(),
+})
+
+const cardioCommonExtras = {
+  maxHeartRate: z.number().int().min(30).max(250).optional().nullable(),
+  splits: z.array(SplitInputSchema).optional(),
+  heartRateZones: z.array(HrZoneInputSchema).optional(),
+  gpsTrace: z.array(GpsPointSchema).optional().nullable(),
+}
+
 export const RunningSessionSchema = z.object({
   distance: z.number().min(0).optional().nullable(),
   distanceUnit: z.literal("km").default("km"),
   pace: z.number().min(0).optional().nullable(), // min/km
   elevationGain: z.number().min(0).optional().nullable(), // meters
   avgHeartRate: z.number().int().min(30).max(250).optional().nullable(),
+  ...cardioCommonExtras,
 })
 
 export const CyclingSessionSchema = z.object({
@@ -72,6 +102,7 @@ export const CyclingSessionSchema = z.object({
   maxSpeed: z.number().min(0).optional().nullable(), // km/h
   elevationGain: z.number().min(0).optional().nullable(), // meters
   avgHeartRate: z.number().int().min(30).max(250).optional().nullable(),
+  ...cardioCommonExtras,
 })
 
 export const CardioSessionSchema = z.union([
@@ -103,3 +134,6 @@ export type CardioWorkoutInput = z.infer<typeof CardioWorkoutSchema>
 export type SwimmingSessionInput = z.infer<typeof SwimmingSessionSchema>
 export type RunningSessionInput = z.infer<typeof RunningSessionSchema>
 export type CyclingSessionInput = z.infer<typeof CyclingSessionSchema>
+export type SplitInput = z.infer<typeof SplitInputSchema>
+export type HrZoneInput = z.infer<typeof HrZoneInputSchema>
+export type GpsPoint = z.infer<typeof GpsPointSchema>

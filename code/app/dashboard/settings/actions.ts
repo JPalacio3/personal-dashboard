@@ -1,11 +1,45 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { z } from "zod"
 import { requireAuth } from "@/lib/auth/utils"
 import { prisma } from "@/lib/db/prisma"
 import { ProfileSchema, PasswordChangeSchema } from "@/lib/validations/profile"
 import { createAuditLog } from "@/lib/audit/logger"
 import bcrypt from "bcryptjs"
+
+const CardioProfileSchema = z.object({
+  maxHeartRate: z.number().int().min(60).max(250).optional().nullable(),
+  restingHeartRate: z.number().int().min(30).max(120).optional().nullable(),
+})
+
+export async function updateCardioProfile(formData: FormData) {
+  try {
+    const user = await requireAuth()
+
+    const maxRaw = formData.get("maxHeartRate")
+    const restRaw = formData.get("restingHeartRate")
+
+    const parsed = CardioProfileSchema.parse({
+      maxHeartRate: maxRaw ? parseInt(maxRaw as string, 10) : null,
+      restingHeartRate: restRaw ? parseInt(restRaw as string, 10) : null,
+    })
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        maxHeartRate: parsed.maxHeartRate ?? null,
+        restingHeartRate: parsed.restingHeartRate ?? null,
+      },
+    })
+
+    revalidatePath("/dashboard/settings")
+    return { success: true }
+  } catch (error: unknown) {
+    console.error("Update cardio profile error:", error)
+    return { success: false, error: error instanceof Error ? error.message : "Failed" }
+  }
+}
 
 export async function updateProfile(formData: FormData) {
   try {

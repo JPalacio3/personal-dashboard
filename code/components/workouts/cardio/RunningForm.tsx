@@ -3,7 +3,7 @@
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { useRouter } from "next/navigation"
 import { createCardioWorkout, updateCardioWorkout } from "@/app/dashboard/workouts/actions"
 import { Input } from "@/components/ui/input"
@@ -16,6 +16,7 @@ import UnsavedChangesDialog from "@/components/ui/UnsavedChangesDialog"
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges"
 import { usePageKeyboardScroll } from "@/lib/hooks/usePageKeyboardScroll"
 import CardioTemplateSelector, { type CardioTemplateData } from "@/components/workouts/templates/CardioTemplateSelector"
+import SplitsForm, { type SplitFormRow } from "@/components/workouts/cardio/SplitsForm"
 
 const runningFormSchema = z.object({
   name: z.string().min(3, "Minimo 3 caracteres").max(100),
@@ -27,6 +28,7 @@ const runningFormSchema = z.object({
   pace: z.number().min(0).optional(),
   elevationGain: z.number().min(0).optional(),
   avgHeartRate: z.number().int().min(30).max(250).optional(),
+  maxHeartRate: z.number().int().min(30).max(250).optional(),
 })
 
 type RunningFormData = z.infer<typeof runningFormSchema>
@@ -44,6 +46,13 @@ interface RunningFormProps {
       pace?: number | null
       elevationGain?: number | null
       avgHeartRate?: number | null
+      maxHeartRate?: number | null
+      splits?: Array<{
+        splitNumber: number
+        distance: number
+        duration: number
+        avgHeartRate?: number | null
+      }> | null
     } | null
   }
 }
@@ -69,8 +78,18 @@ export default function RunningForm({ workout }: RunningFormProps) {
       pace: workout?.cardioSession?.pace || undefined,
       elevationGain: workout?.cardioSession?.elevationGain || undefined,
       avgHeartRate: workout?.cardioSession?.avgHeartRate || undefined,
+      maxHeartRate: workout?.cardioSession?.maxHeartRate || undefined,
     },
   })
+
+  const initialSplitRows: SplitFormRow[] = (workout?.cardioSession?.splits ?? []).map((s) => ({
+    splitNumber: s.splitNumber,
+    distance: s.distance,
+    duration: s.duration,
+    avgHeartRate: s.avgHeartRate ?? "",
+  }))
+  const [splits, setSplits] = useState<SplitFormRow[]>(initialSplitRows)
+  const handleSplitsChange = useCallback((rows: SplitFormRow[]) => setSplits(rows), [])
 
   // Subscribe via useWatch (compiler-safe alternative to form.watch).
   const watched = useWatch({ control: form.control })
@@ -90,12 +109,23 @@ export default function RunningForm({ workout }: RunningFormProps) {
       if (data.duration) formData.append("duration", data.duration.toString())
       if (data.caloriesBurned) formData.append("caloriesBurned", data.caloriesBurned.toString())
       if (data.notes) formData.append("notes", data.notes)
+      const splitsPayload = splits
+        .filter((s) => s.distance !== "" && s.duration !== "")
+        .map((s) => ({
+          splitNumber: s.splitNumber,
+          distance: Number(s.distance),
+          duration: Number(s.duration),
+          avgHeartRate: s.avgHeartRate === "" ? null : Number(s.avgHeartRate),
+        }))
+
       formData.append("session", JSON.stringify({
         distance: data.distance || null,
         distanceUnit: "km",
         pace: data.pace || null,
         elevationGain: data.elevationGain || null,
         avgHeartRate: data.avgHeartRate || null,
+        maxHeartRate: data.maxHeartRate || null,
+        splits: splitsPayload,
       }))
 
       const result = isEditing
@@ -235,6 +265,22 @@ export default function RunningForm({ workout }: RunningFormProps) {
           </div>
         </div>
 
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <Label>FC Máxima (bpm) <HelpTooltip text="Frecuencia cardiaca pico durante la sesión. Útil para validar zonas Z5." /></Label>
+            <NativeNumberSelect
+              value={watched.maxHeartRate ?? ""}
+              onValueChange={(v) => form.setValue("maxHeartRate", Number(v), { shouldDirty: true })}
+              min={60}
+              max={250}
+              step={5}
+              placeholder="bpm"
+              className="mt-1"
+            />
+          </div>
+          <div />
+        </div>
+
         <div>
           <Label>Calorias (kcal) <HelpTooltip text="Estimacion de calorias quemadas. Rango tipico: 300-800 kcal dependiendo de distancia e intensidad." /></Label>
           <NativeNumberSelect
@@ -247,6 +293,14 @@ export default function RunningForm({ workout }: RunningFormProps) {
             className="mt-1"
           />
         </div>
+      </div>
+
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+        <SplitsForm
+          unit="km"
+          initialSplits={initialSplitRows}
+          onChange={handleSplitsChange}
+        />
       </div>
 
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">

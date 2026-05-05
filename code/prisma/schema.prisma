@@ -20,6 +20,9 @@ model User {
   password      String
   image         String?
   role          Role      @default(USER)
+  // Cardio profile (used to compute HR zones via Karvonen)
+  maxHeartRate     Int? @map("max_heart_rate") // bpm; if null, fallback to 220 - age (or default 190)
+  restingHeartRate Int? @map("resting_heart_rate") // bpm; defaults to 60 if null
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -160,19 +163,60 @@ model CardioSession {
   maxSpeed      Float? // km/h (cycling)
   elevationGain Float? // meters (running/cycling)
   avgHeartRate  Int? // bpm
+  maxHeartRate  Int? @map("max_heart_rate") // peak bpm during session
   laps          Int? // swimming
   poolSize      Int? // 25 or 50 meters (swimming)
   strokeType    StrokeType? // swimming
+  // GPS trace: array of { lat, lng, elevation?, timestamp } points. Stored as
+  // JSON for flexibility — we don't query inside, only render & export.
+  gpsTrace      Json? @map("gps_trace")
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
   deletedAt     DateTime?
 
-  workout Workout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  workout         Workout              @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  splits          CardioSplit[]
+  heartRateZones  CardioHeartRateZone[]
 
   @@index([workoutId])
   @@index([workoutId, updatedAt])
   @@index([workoutId, deletedAt])
   @@map("cardio_sessions")
+}
+
+// Per-lap (split) breakdown of a cardio session. Generated from form input
+// or from a GPS trace via `calculateSplits`.
+model CardioSplit {
+  id             String   @id @default(cuid())
+  sessionId      String   @map("session_id")
+  splitNumber    Int      @map("split_number") // 1-based
+  distance       Float // km (running/cycling) or m (swimming)
+  duration       Int // seconds
+  pace           Float? // min/km
+  avgHeartRate   Int?     @map("avg_heart_rate")
+  elevationGain  Float?   @map("elevation_gain") // meters
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  session CardioSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, splitNumber])
+  @@map("cardio_splits")
+}
+
+// Time spent in each HR zone (Z1-Z5). Computed via Karvonen from samples or
+// provided directly via the form.
+model CardioHeartRateZone {
+  id               String  @id @default(cuid())
+  sessionId        String  @map("session_id")
+  zone             Int // 1..5
+  durationSeconds  Int     @map("duration_seconds")
+  percentageInZone Float   @map("percentage_in_zone") // 0..100
+
+  session CardioSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, zone])
+  @@index([sessionId])
+  @@map("cardio_heart_rate_zones")
 }
 
 model Exercise {
