@@ -12,6 +12,7 @@
 
 import { NextRequest, NextResponse } from "next/server"
 import { requireAuth } from "@/lib/auth/utils"
+import { prisma } from "@/lib/db/prisma"
 import { getProgressTrendFiltered, getPersonalRecords } from "@/lib/workouts/progress"
 
 function rangeToDate(range: string): Date {
@@ -68,6 +69,7 @@ export async function GET(request: NextRequest) {
       date: entry.date.toISOString(),
       weight: entry.weight,
       volume: entry.volume,
+      oneRm: entry.oneRm,
       sets: entry.sets,
       reps: entry.reps,
       exerciseTypeId: entry.exerciseTypeId,
@@ -78,6 +80,11 @@ export async function GET(request: NextRequest) {
     let personalRecords = null
     if (exerciseTypeId) {
       const prs = await getPersonalRecords(user.id, exerciseTypeId)
+      const bestOneRm = await prisma.oneRmRecord.findFirst({
+        where: { userId: user.id, exerciseTypeId },
+        orderBy: { value: "desc" },
+        select: { value: true, achievedAt: true, formula: true },
+      })
       personalRecords = {
         maxWeight: prs.maxWeight.value,
         maxWeightUnit: prs.maxWeight.unit,
@@ -86,6 +93,9 @@ export async function GET(request: NextRequest) {
         maxVolumeDate: prs.maxVolume.date?.toISOString() ?? null,
         maxReps: prs.maxReps.value,
         maxRepsDate: prs.maxReps.date?.toISOString() ?? null,
+        oneRm: bestOneRm?.value ?? null,
+        oneRmFormula: bestOneRm?.formula ?? null,
+        oneRmDate: bestOneRm?.achievedAt.toISOString() ?? null,
       }
     }
 

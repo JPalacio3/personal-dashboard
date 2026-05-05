@@ -1,6 +1,6 @@
 "use client"
 
-import { TrophyIcon } from "@heroicons/react/24/outline"
+import { TrophyIcon, BoltIcon } from "@heroicons/react/24/outline"
 
 interface PersonalRecordsData {
   maxWeight: number | null
@@ -10,6 +10,9 @@ interface PersonalRecordsData {
   maxVolumeDate: string | null
   maxReps: number
   maxRepsDate: string | null
+  oneRm?: number | null
+  oneRmFormula?: string | null
+  oneRmDate?: string | null
 }
 
 interface PersonalRecordsCardProps {
@@ -17,7 +20,7 @@ interface PersonalRecordsCardProps {
   visible: boolean
 }
 
-function formatDate(dateStr: string | null): string {
+function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "—"
   return new Date(dateStr).toLocaleDateString("es-MX", {
     timeZone: "America/Mexico_City",
@@ -30,7 +33,11 @@ function formatDate(dateStr: string | null): string {
 export default function PersonalRecordsCard({ records, visible }: PersonalRecordsCardProps) {
   if (!visible || !records) return null
 
-  const hasRecords = records.maxWeight !== null || records.maxVolume > 0 || records.maxReps > 0
+  const hasRecords =
+    records.maxWeight !== null ||
+    records.maxVolume > 0 ||
+    records.maxReps > 0 ||
+    (records.oneRm !== null && records.oneRm !== undefined)
 
   if (!hasRecords) {
     return (
@@ -47,7 +54,23 @@ export default function PersonalRecordsCard({ records, visible }: PersonalRecord
         <h3 className="font-semibold text-gray-900 dark:text-white">Records Personales</h3>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {records.oneRm !== null && records.oneRm !== undefined && (
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-3 border border-emerald-200 dark:border-emerald-700">
+            <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+              <BoltIcon className="h-3.5 w-3.5 text-emerald-500" />
+              1RM estimado
+            </div>
+            <p className="text-xl font-bold text-emerald-700 dark:text-emerald-300">
+              {Math.round(records.oneRm * 10) / 10} kg
+            </p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+              {formatDate(records.oneRmDate)}
+              {records.oneRmFormula ? ` · ${records.oneRmFormula.toLowerCase()}` : ""}
+            </p>
+          </div>
+        )}
+
         {records.maxWeight !== null && (
           <div className="bg-white dark:bg-gray-800 rounded-lg p-3 border border-yellow-200 dark:border-yellow-700">
             <p className="text-xs text-gray-500 dark:text-gray-400">Peso Máximo</p>

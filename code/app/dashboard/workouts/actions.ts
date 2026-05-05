@@ -7,6 +7,7 @@ import { WorkoutWithExercisesSchema, CardioWorkoutSchema } from "@/lib/validatio
 import { WorkoutType } from "@prisma/client"
 import { createAuditLog } from "@/lib/audit/logger"
 import { getCatalogItemById } from "@/lib/catalog/queries"
+import { detectAndRecordPRs } from "@/lib/workouts/prs"
 
 export async function createWorkout(formData: FormData) {
   try {
@@ -94,11 +95,29 @@ export async function createWorkout(formData: FormData) {
       },
     })
 
+    // Detect 1RM PRs across the workout's exercises
+    const prResults = await detectAndRecordPRs(
+      user.id,
+      workout.exercises.map((e) => ({
+        id: e.id,
+        exerciseTypeId: e.exerciseTypeId,
+        weight: e.weight,
+        reps: e.reps,
+        weightUnit: e.weightUnit,
+        setDetails: e.exerciseSets.map((s) => ({ weight: s.weight, reps: s.reps })),
+      })),
+      workout.date
+    )
+
     // Log workout creation
     await createAuditLog({
       userId: user.id,
       action: "WORKOUT_CREATED",
-      metadata: { workoutId: workout.id, workoutName: workout.name },
+      metadata: {
+        workoutId: workout.id,
+        workoutName: workout.name,
+        newPrs: prResults.filter((r) => r.isNewPr).length,
+      },
     })
 
     revalidatePath("/dashboard/workouts")
@@ -257,11 +276,29 @@ export async function updateWorkout(workoutId: string, formData: FormData) {
       })
     })
 
+    // Re-evaluate 1RM PRs after update (old exercises were deleted, new IDs created)
+    const prResults = await detectAndRecordPRs(
+      user.id,
+      workout.exercises.map((e) => ({
+        id: e.id,
+        exerciseTypeId: e.exerciseTypeId,
+        weight: e.weight,
+        reps: e.reps,
+        weightUnit: e.weightUnit,
+        setDetails: e.exerciseSets.map((s) => ({ weight: s.weight, reps: s.reps })),
+      })),
+      workout.date
+    )
+
     // Log workout update
     await createAuditLog({
       userId: user.id,
       action: "WORKOUT_UPDATED",
-      metadata: { workoutId, workoutName: validatedData.name },
+      metadata: {
+        workoutId,
+        workoutName: validatedData.name,
+        newPrs: prResults.filter((r) => r.isNewPr).length,
+      },
     })
 
     revalidatePath("/dashboard/workouts")

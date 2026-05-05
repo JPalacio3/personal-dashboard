@@ -53,6 +53,7 @@ model User {
   syncDevices        SyncDevice[]
   recurringBills     RecurringBill[]
   installmentDebts   InstallmentDebt[]
+  oneRmRecords       OneRmRecord[]
 
   @@map("users")
 }
@@ -191,6 +192,7 @@ model Exercise {
   weight     Float? // kg
   weightUnit String    @default("kg") @map("weight_unit") // "kg" | "lbs"
   notes      String?
+  estimatedOneRm Float? @map("estimated_one_rm") // best 1RM estimate from this entry's sets (kg, denormalized for fast queries)
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   deletedAt  DateTime?
@@ -201,6 +203,7 @@ model Exercise {
   equipment    CatalogItem?      @relation("Equipment", fields: [equipmentId], references: [id], onDelete: Restrict)
   progress     WorkoutProgress[]
   exerciseSets ExerciseSet[]
+  oneRmRecords OneRmRecord[]
 
   @@index([workoutId])
   @@index([exerciseTypeId])
@@ -249,6 +252,25 @@ model WorkoutProgress {
   @@index([exerciseId, updatedAt])
   @@index([exerciseId, deletedAt])
   @@map("workout_progress")
+}
+
+// History of 1RM personal records per (user, exerciseType). One row per achievement.
+model OneRmRecord {
+  id                String   @id @default(cuid())
+  userId            String   @map("user_id")
+  exerciseTypeId    String   @map("exercise_type_id")
+  value             Float // estimated 1RM in kg
+  formula           String // "EPLEY" | "BRZYCKI" | "LOMBARDI"
+  achievedAt        DateTime @default(now()) @map("achieved_at")
+  sourceExerciseId  String?  @map("source_exercise_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exerciseType     CatalogItem  @relation(fields: [exerciseTypeId], references: [id], onDelete: Restrict)
+  sourceExercise   Exercise?    @relation(fields: [sourceExerciseId], references: [id], onDelete: SetNull)
+
+  @@index([userId, exerciseTypeId, achievedAt])
+  @@map("one_rm_records")
 }
 
 // ============================================
@@ -880,6 +902,7 @@ model CatalogItem {
   exercisesAsType        Exercise[] @relation("ExerciseType")
   exercisesAsMuscleGroup Exercise[] @relation("MuscleGroup")
   exercisesAsEquipment   Exercise[] @relation("Equipment")
+  oneRmRecords           OneRmRecord[]
 
   // Workout Template Relations
   templateExercisesAsType        WorkoutTemplateExercise[] @relation("TemplateExerciseType")

@@ -247,6 +247,7 @@ export async function getProgressTrendFiltered(
     date: Date
     weight: number | null
     volume: number
+    oneRm: number | null
     sets: number
     reps: number
     exerciseTypeId: string | null
@@ -296,6 +297,7 @@ export async function getProgressTrendFiltered(
       date: e.workout.date,
       weight: weightKg,
       volume: e.sets * e.reps * (weightKg || 0),
+      oneRm: e.estimatedOneRm,
       sets: e.sets,
       reps: e.reps,
       exerciseTypeId: e.exerciseType?.id ?? null,

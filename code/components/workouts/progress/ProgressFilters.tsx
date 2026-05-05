@@ -18,7 +18,7 @@ export interface ProgressFiltersState {
   range: string
   startDate: string
   endDate: string
-  metric: "weight" | "volume" | "reps"
+  metric: "weight" | "volume" | "reps" | "oneRm"
 }
 
 interface ExerciseType {
@@ -48,6 +48,7 @@ const RANGES = [
 const METRICS = [
   { value: "weight" as const, label: "Peso" },
   { value: "volume" as const, label: "Volumen" },
+  { value: "oneRm" as const, label: "1RM" },
   { value: "reps" as const, label: "Reps" },
 ]
 

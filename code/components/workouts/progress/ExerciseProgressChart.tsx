@@ -18,6 +18,7 @@ interface ProgressDataPoint {
   date: string
   weight: number | null
   volume: number
+  oneRm: number | null
   sets: number
   reps: number
   exerciseTypeId: string | null
@@ -31,6 +32,9 @@ interface PersonalRecordsData {
   maxVolumeDate: string | null
   maxReps: number
   maxRepsDate: string | null
+  oneRm?: number | null
+  oneRmFormula?: string | null
+  oneRmDate?: string | null
 }
 
 interface ExerciseProgressChartProps {
@@ -54,7 +58,21 @@ const MULTI_LINE_COLORS = [
 const METRIC_LABELS: Record<string, string> = {
   weight: "Peso (kg)",
   volume: "Volumen (kg)",
+  oneRm: "1RM estimado (kg)",
   reps: "Repeticiones",
+}
+
+function pickValue(d: ProgressDataPoint, metric: ProgressFiltersState["metric"]): number {
+  switch (metric) {
+    case "weight":
+      return d.weight ?? 0
+    case "volume":
+      return d.volume
+    case "oneRm":
+      return d.oneRm ?? 0
+    case "reps":
+      return d.reps
+  }
 }
 
 export default function ExerciseProgressChart({
@@ -114,7 +132,7 @@ export default function ExerciseProgressChart({
       // Single exercise: one line
       const formatted = rawData.map((d) => ({
         date: new Date(d.date).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City", month: "short", day: "numeric" }),
-        [metricKey]: metricKey === "weight" ? d.weight : metricKey === "volume" ? d.volume : d.reps,
+        [metricKey]: pickValue(d, metricKey),
       }))
       return { chartData: formatted, exerciseNames: [metricKey] }
     }
@@ -131,7 +149,7 @@ export default function ExerciseProgressChart({
         month: "short",
         day: "numeric",
       })
-      const value = metricKey === "weight" ? (d.weight ?? 0) : metricKey === "volume" ? d.volume : d.reps
+      const value = pickValue(d, metricKey)
 
       const existing = dateMap.get(dateLabel) || { date: dateLabel }
       // If same exercise on same date, keep the higher value
@@ -152,9 +170,7 @@ export default function ExerciseProgressChart({
   const stats = useMemo(() => {
     if (rawData.length === 0) return null
 
-    const values = rawData.map((d) =>
-      filters.metric === "weight" ? (d.weight ?? 0) : filters.metric === "volume" ? d.volume : d.reps
-    )
+    const values = rawData.map((d) => pickValue(d, filters.metric))
     const avg = values.reduce((a, b) => a + b, 0) / values.length
     const max = Math.max(...values)
 
