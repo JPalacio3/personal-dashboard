@@ -1,7 +1,7 @@
 "use client"
 
-import { useRouter, useSearchParams } from "next/navigation"
-import { LayoutGrid, Dumbbell, Waves, Footprints, Bike } from "lucide-react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { LayoutGrid, Dumbbell, Waves, Footprints, Bike, CalendarDays } from "lucide-react"
 
 const modes = [
   { key: "general", label: "General", icon: LayoutGrid },
@@ -9,15 +9,22 @@ const modes = [
   { key: "swimming", label: "Natacion", icon: Waves },
   { key: "running", label: "Correr", icon: Footprints },
   { key: "cycling", label: "Ciclismo", icon: Bike },
+  { key: "calendar", label: "Calendario", icon: CalendarDays },
 ]
 
 export default function WorkoutModeTabs() {
   const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
-  const currentMode = searchParams.get("mode") || "general"
+  const isCalendarPath = pathname?.endsWith("/workouts/calendar")
+  const currentMode = isCalendarPath ? "calendar" : searchParams.get("mode") || "general"
 
   const handleModeChange = (mode: string) => {
-    router.push(`/dashboard/workouts?mode=${mode}`)
+    if (mode === "calendar") {
+      router.push("/dashboard/workouts/calendar")
+    } else {
+      router.push(`/dashboard/workouts?mode=${mode}`)
+    }
   }
 
   return (

@@ -57,6 +57,7 @@ model User {
   recurringBills     RecurringBill[]
   installmentDebts   InstallmentDebt[]
   oneRmRecords       OneRmRecord[]
+  workoutStreak      WorkoutStreak?
 
   @@map("users")
 }
@@ -315,6 +316,22 @@ model OneRmRecord {
 
   @@index([userId, exerciseTypeId, achievedAt])
   @@map("one_rm_records")
+}
+
+// Per-user activity streak. Single row per user (recomputed after each workout
+// CRUD via `recomputeStreak`). Stored denormalized so the home / streak card
+// don't need to scan all workouts on every render.
+model WorkoutStreak {
+  id              String    @id @default(cuid())
+  userId          String    @unique @map("user_id")
+  currentStreak   Int       @default(0) @map("current_streak")
+  longestStreak   Int       @default(0) @map("longest_streak")
+  lastWorkoutDate DateTime? @map("last_workout_date") // local-day boundary (UTC midnight)
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("workout_streaks")
 }
 
 // ============================================

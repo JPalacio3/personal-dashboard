@@ -8,6 +8,7 @@ import { Prisma, WorkoutType } from "@prisma/client"
 import { createAuditLog } from "@/lib/audit/logger"
 import { getCatalogItemById } from "@/lib/catalog/queries"
 import { detectAndRecordPRs } from "@/lib/workouts/prs"
+import { recomputeStreak } from "@/lib/workouts/streaks"
 import { calculateSplits } from "@/lib/workouts/cardio/splits"
 import type { SplitInput, HrZoneInput, GpsPoint } from "@/lib/validations/workouts"
 
@@ -160,6 +161,8 @@ export async function createWorkout(formData: FormData) {
       workout.date
     )
 
+    await recomputeStreak(user.id)
+
     // Log workout creation
     await createAuditLog({
       userId: user.id,
@@ -213,6 +216,8 @@ export async function deleteWorkout(workoutId: string) {
     await prisma.workout.delete({
       where: { id: workoutId },
     })
+
+    await recomputeStreak(user.id)
 
     revalidatePath("/dashboard/workouts")
 
@@ -341,6 +346,8 @@ export async function updateWorkout(workoutId: string, formData: FormData) {
       workout.date
     )
 
+    await recomputeStreak(user.id)
+
     // Log workout update
     await createAuditLog({
       userId: user.id,
@@ -445,6 +452,8 @@ export async function createCardioWorkout(formData: FormData) {
         include: { cardioSession: true },
       })
     })
+
+    await recomputeStreak(user.id)
 
     await createAuditLog({
       userId: user.id,
@@ -575,6 +584,8 @@ export async function updateCardioWorkout(workoutId: string, formData: FormData)
         include: { cardioSession: true },
       })
     })
+
+    await recomputeStreak(user.id)
 
     await createAuditLog({
       userId: user.id,

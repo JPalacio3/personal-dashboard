@@ -7,6 +7,7 @@ import WorkoutList from "@/components/workouts/WorkoutList"
 import GeneralOverview from "@/components/workouts/GeneralOverview"
 import CardioWorkoutList from "@/components/workouts/cardio/CardioWorkoutList"
 import WorkoutTemplatePanel from "@/components/workouts/templates/WorkoutTemplatePanel"
+import StreakCard from "@/components/workouts/calendar/StreakCard"
 import { WorkoutType } from "@prisma/client"
 import FloatingActionButton from "@/components/ui/FloatingActionButton"
 
@@ -35,18 +36,21 @@ export default async function WorkoutsPage({
   const mode = params.mode || "general"
 
   if (mode === "general") {
-    const workouts = await prisma.workout.findMany({
-      where: { userId: user.id },
-      select: {
-        id: true,
-        name: true,
-        type: true,
-        date: true,
-        duration: true,
-        caloriesBurned: true,
-      },
-      orderBy: { date: "desc" },
-    })
+    const [workouts, streak] = await Promise.all([
+      prisma.workout.findMany({
+        where: { userId: user.id },
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          date: true,
+          duration: true,
+          caloriesBurned: true,
+        },
+        orderBy: { date: "desc" },
+      }),
+      prisma.workoutStreak.findUnique({ where: { userId: user.id } }),
+    ])
 
     return (
       <div className="p-8">
@@ -56,17 +60,33 @@ export default async function WorkoutsPage({
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Entrenamiento</h1>
               <p className="text-gray-600 dark:text-gray-400 mt-2">Resumen de toda tu actividad</p>
             </div>
-            <Link
-              href="/dashboard/workouts/progress"
-              className="px-4 py-2 border border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
-            >
-              Ver Progreso
-            </Link>
+            <div className="flex gap-2">
+              <Link
+                href="/dashboard/workouts/calendar"
+                className="px-4 py-2 border border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
+              >
+                Calendario
+              </Link>
+              <Link
+                href="/dashboard/workouts/progress"
+                className="px-4 py-2 border border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20"
+              >
+                Ver Progreso
+              </Link>
+            </div>
           </div>
 
           <Suspense fallback={<div className="animate-pulse h-10 bg-gray-200 dark:bg-gray-700 rounded-lg" />}>
             <WorkoutModeTabs />
           </Suspense>
+
+          <div className="mb-6">
+            <StreakCard
+              currentStreak={streak?.currentStreak ?? 0}
+              longestStreak={streak?.longestStreak ?? 0}
+              lastWorkoutDate={streak?.lastWorkoutDate ?? null}
+            />
+          </div>
 
           <GeneralOverview workouts={workouts} />
         </div>
