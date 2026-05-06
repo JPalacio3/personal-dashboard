@@ -58,6 +58,7 @@ model User {
   installmentDebts   InstallmentDebt[]
   oneRmRecords       OneRmRecord[]
   workoutStreak      WorkoutStreak?
+  userAchievements   UserAchievement[]
 
   @@map("users")
 }
@@ -1458,4 +1459,64 @@ model InstallmentDebt {
   @@index([creditCardId])
   @@index([fromAccountId])
   @@map("installment_debts")
+}
+
+// ============================================
+// ACHIEVEMENTS / BADGES
+// ============================================
+
+enum AchievementCategory {
+  GYM_VOLUME
+  GYM_STREAK
+  GYM_PR
+  CARDIO_DISTANCE
+  CARDIO_PACE
+  NUTRITION_STREAK
+  NUTRITION_GOAL_HIT
+  FINANCE_BUDGET_HIT
+  FAMILY_EVENT_HOST
+  GENERAL
+}
+
+model Achievement {
+  id          String              @id @default(cuid())
+  code        String              @unique // stable identifier (e.g. "FIRST_WORKOUT")
+  name        String
+  description String
+  category    AchievementCategory
+  icon        String              @default("🏆")
+  // Threshold params used by the engine. Shape depends on the evaluator
+  // (e.g. { count: 10 } for "10 workouts", { weightKg: 100 } for "100kg bench").
+  threshold   Json
+  sortOrder   Int                 @default(0)
+  isActive    Boolean             @default(true)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  userAchievements UserAchievement[]
+
+  @@index([category, sortOrder])
+  @@map("achievements")
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+  // 0..1 progress so locked achievements can show partial completion in the grid.
+  progress      Float    @default(0)
+  // Per-unlock metadata (e.g. workoutId that triggered it, peak value reached).
+  metadata      Json?
+  // Set false when freshly unlocked; the client polls and flips to true after
+  // showing the toast so the same unlock isn't toasted twice.
+  notified      Boolean  @default(false)
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId, notified])
+  @@index([userId, unlockedAt])
+  @@map("user_achievements")
 }

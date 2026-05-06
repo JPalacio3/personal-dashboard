@@ -60,7 +60,13 @@ export default async function WorkoutsPage({
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Entrenamiento</h1>
               <p className="text-gray-600 dark:text-gray-400 mt-2">Resumen de toda tu actividad</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/dashboard/workouts/record"
+                className="px-4 py-2 bg-amber-500 text-gray-950 font-semibold rounded-lg shadow-sm hover:bg-amber-400 transition"
+              >
+                ▶︎ Empezar entrenamiento
+              </Link>
               <Link
                 href="/dashboard/workouts/calendar"
                 className="px-4 py-2 border border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20"

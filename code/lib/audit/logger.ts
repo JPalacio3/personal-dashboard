@@ -62,6 +62,10 @@ export type AuditAction =
   // Backup Operations
   | "DATA_EXPORTED"
   | "DATA_IMPORTED"
+  // Achievements
+  | "ACHIEVEMENT_UNLOCKED"
+  | "WORKOUT_LIVE_STARTED"
+  | "WORKOUT_LIVE_FINISHED"
 
 interface AuditLogData {
   userId?: string

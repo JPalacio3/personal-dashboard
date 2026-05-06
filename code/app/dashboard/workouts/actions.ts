@@ -11,6 +11,7 @@ import { detectAndRecordPRs } from "@/lib/workouts/prs"
 import { recomputeStreak } from "@/lib/workouts/streaks"
 import { calculateSplits } from "@/lib/workouts/cardio/splits"
 import type { SplitInput, HrZoneInput, GpsPoint } from "@/lib/validations/workouts"
+import { onWorkoutCreated, onCardioCreated } from "@/lib/achievements/triggers"
 
 type CardioSessionExtras = {
   splits?: SplitInput[]
@@ -174,9 +175,11 @@ export async function createWorkout(formData: FormData) {
       },
     })
 
+    const unlockedAchievements = await onWorkoutCreated(user.id)
+
     revalidatePath("/dashboard/workouts")
 
-    return { success: true, workout }
+    return { success: true, workout, unlockedAchievements }
   } catch (error: unknown) {
     console.error("Create workout error:", error)
     return {
@@ -359,9 +362,11 @@ export async function updateWorkout(workoutId: string, formData: FormData) {
       },
     })
 
+    const unlockedAchievements = await onWorkoutCreated(user.id)
+
     revalidatePath("/dashboard/workouts")
 
-    return { success: true, workout }
+    return { success: true, workout, unlockedAchievements }
   } catch (error: unknown) {
     console.error("Update workout error:", error)
     return { success: false, error: error instanceof Error ? error.message : "Failed to update workout" }
@@ -466,9 +471,11 @@ export async function createCardioWorkout(formData: FormData) {
       },
     })
 
+    const unlockedAchievements = await onCardioCreated(user.id)
+
     revalidatePath("/dashboard/workouts")
 
-    return { success: true, workout }
+    return { success: true, workout, unlockedAchievements }
   } catch (error: unknown) {
     console.error("Create cardio workout error:", error)
     return { success: false, error: error instanceof Error ? error.message : "Failed to create cardio workout" }
@@ -598,9 +605,11 @@ export async function updateCardioWorkout(workoutId: string, formData: FormData)
       },
     })
 
+    const unlockedAchievements = await onCardioCreated(user.id)
+
     revalidatePath("/dashboard/workouts")
 
-    return { success: true, workout }
+    return { success: true, workout, unlockedAchievements }
   } catch (error: unknown) {
     console.error("Update cardio workout error:", error)
     return { success: false, error: error instanceof Error ? error.message : "Failed to update cardio workout" }

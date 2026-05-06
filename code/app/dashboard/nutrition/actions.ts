@@ -5,6 +5,7 @@ import { requireAuth } from "@/lib/auth/utils"
 import { prisma } from "@/lib/db/prisma"
 import { MealWithFoodItemsSchema } from "@/lib/validations/nutrition"
 import { createAuditLog } from "@/lib/audit/logger"
+import { onMealCreated } from "@/lib/achievements/triggers"
 
 export async function createMeal(formData: FormData) {
   try {
@@ -51,9 +52,11 @@ export async function createMeal(formData: FormData) {
       metadata: { mealId: meal.id, mealType: meal.mealType },
     })
 
+    const unlockedAchievements = await onMealCreated(user.id)
+
     revalidatePath("/dashboard/nutrition")
 
-    return { success: true, meal }
+    return { success: true, meal, unlockedAchievements }
   } catch (error: unknown) {
     console.error("Create meal error:", error)
     return { success: false, error: error instanceof Error ? error.message : "Failed to create meal" }

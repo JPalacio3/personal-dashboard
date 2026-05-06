@@ -6,6 +6,7 @@ import Header from "./Header"
 import MobileDrawer from "./MobileDrawer"
 import MobileBottomNav from "./MobileBottomNav"
 import { useKeyboardVisible } from "@/lib/hooks/useKeyboardVisible"
+import AchievementToastProvider from "@/components/achievements/AchievementToastProvider"
 
 interface DashboardShellProps {
   user: {
@@ -23,7 +24,7 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
   const closeDrawer = () => setIsDrawerOpen(false)
 
   return (
-    <>
+    <AchievementToastProvider>
       {/* Desktop sidebar */}
       <Sidebar />
 
@@ -40,6 +41,6 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
 
       {/* Mobile bottom navigation */}
       <MobileBottomNav onMoreClick={openDrawer} />
-    </>
+    </AchievementToastProvider>
   )
 }

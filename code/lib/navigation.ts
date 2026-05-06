@@ -5,6 +5,7 @@ import {
   CalendarIcon,
   UserGroupIcon,
   ChartPieIcon,
+  TrophyIcon,
 } from "@heroicons/react/24/outline"
 
 export interface NavigationItem {
@@ -20,6 +21,7 @@ export const navigation: NavigationItem[] = [
   { name: "Finanzas", href: "/dashboard/finance", icon: CurrencyDollarIcon, showInBottomNav: true },
   { name: "Nutrición", href: "/dashboard/nutrition", icon: CalendarIcon, showInBottomNav: true },
   { name: "Familia", href: "/dashboard/family", icon: UserGroupIcon, showInBottomNav: true },
+  { name: "Logros", href: "/dashboard/achievements", icon: TrophyIcon },
   { name: "Analítica", href: "/dashboard/analytics", icon: ChartPieIcon, showInBottomNav: true },
 ]
 
