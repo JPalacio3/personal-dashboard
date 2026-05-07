@@ -66,6 +66,13 @@ export type AuditAction =
   | "ACHIEVEMENT_UNLOCKED"
   | "WORKOUT_LIVE_STARTED"
   | "WORKOUT_LIVE_FINISHED"
+  // Hydration & Body
+  | "WATER_INTAKE_CREATED"
+  | "WATER_INTAKE_DELETED"
+  | "WATER_GOAL_UPDATED"
+  | "BODY_MEASUREMENT_CREATED"
+  | "BODY_MEASUREMENT_DELETED"
+  | "USER_PROFILE_UPDATED"
 
 interface AuditLogData {
   userId?: string
