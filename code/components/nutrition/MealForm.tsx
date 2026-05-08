@@ -10,6 +10,8 @@ import { PlusIcon } from "@heroicons/react/24/outline"
 import { useKeyboardVisible } from "@/lib/hooks/useKeyboardVisible"
 import CollapsibleFoodCard from "@/components/nutrition/CollapsibleFoodCard"
 import QuickMealBar from "@/components/nutrition/QuickMealBar"
+import AiLoggingHub from "@/components/nutrition/ai/AiLoggingHub"
+import type { ParsedFoodItem } from "@/lib/nutrition/ai-logger"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -161,6 +163,23 @@ export default function MealForm({ meal }: MealFormProps) {
     }
   }
 
+  const handleAiSuggestions = (suggested: ParsedFoodItem[]) => {
+    if (suggested.length === 0) return
+    while (fields.length > 0) remove(0)
+    for (const item of suggested) {
+      append({
+        name: item.name,
+        quantity: item.quantity,
+        unit: item.unit,
+        calories: item.calories,
+        protein: item.protein,
+        carbs: item.carbs,
+        fats: item.fats,
+      })
+    }
+    setOpenFoodIndex(-1)
+  }
+
   const handleQuickLoad = (recentMeal: {
     name: string
     mealType: string
@@ -308,6 +327,9 @@ export default function MealForm({ meal }: MealFormProps) {
             <PlusIcon className="h-5 w-5" />
           </Button>
         </div>
+
+        {/* AI Logging — multi-channel input (photo / voice / text) */}
+        {!isEditing && <AiLoggingHub onApply={handleAiSuggestions} />}
 
         {/* Quick Meal Bar */}
         {!isEditing && <QuickMealBar onQuickLoad={handleQuickLoad} />}

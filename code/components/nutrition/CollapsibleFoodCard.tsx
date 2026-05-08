@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { HelpTooltip } from "@/components/ui/HelpTooltip"
 import NativeNumberSelect from "@/components/ui/native-number-select"
+import { computeFoodRating, RATING_COLORS, RATING_LABELS } from "@/lib/nutrition/food-rating"
 
 interface MealFormData {
   name: string
@@ -64,10 +65,24 @@ export default function CollapsibleFoodCard({
   const bodyRef = useRef<HTMLDivElement>(null)
 
   const foodName = form.watch(`foodItems.${index}.name`)
+  const quantity = form.watch(`foodItems.${index}.quantity`)
+  const unit = form.watch(`foodItems.${index}.unit`)
   const calories = form.watch(`foodItems.${index}.calories`)
   const protein = form.watch(`foodItems.${index}.protein`)
   const carbs = form.watch(`foodItems.${index}.carbs`)
   const fats = form.watch(`foodItems.${index}.fats`)
+
+  // Live preview of the traffic-light rating so the user gets feedback while
+  // typing. The persisted rating is computed server-side on submit.
+  const ratingPreview = computeFoodRating({
+    quantity: typeof quantity === "number" ? quantity : 0,
+    unit: typeof unit === "string" ? unit : "g",
+    calories,
+    protein,
+    carbs,
+    fats,
+  })
+  const ratingColors = ratingPreview.rating ? RATING_COLORS[ratingPreview.rating] : null
 
   // Check if this food item has validation errors
   const foodErrors = form.formState.errors.foodItems?.[index]
@@ -122,6 +137,15 @@ export default function CollapsibleFoodCard({
               </span>
             )}
           </span>
+          {ratingPreview.rating && ratingColors && (
+            <span
+              title={ratingPreview.reason}
+              className={`flex-shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium ${ratingColors.bg} ${ratingColors.text} border ${ratingColors.border}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${ratingColors.dot}`} />
+              {RATING_LABELS[ratingPreview.rating]}
+            </span>
+          )}
           {hasErrors && !isOpen && (
             <ExclamationCircleIcon className="h-4 w-4 text-red-500 flex-shrink-0" />
           )}

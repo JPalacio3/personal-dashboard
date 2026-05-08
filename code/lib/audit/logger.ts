@@ -59,6 +59,9 @@ export type AuditAction =
   // AI Module
   | "AI_CHAT_REQUEST"
   | "AI_CHAT_ERROR"
+  | "AI_MEAL_LOG_REQUESTED"
+  | "AI_MEAL_LOG_PROCESSED"
+  | "AI_MEAL_LOG_FAILED"
   // Backup Operations
   | "DATA_EXPORTED"
   | "DATA_IMPORTED"

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db/prisma"
 import { MealWithFoodItemsSchema } from "@/lib/validations/nutrition"
 import { createAuditLog } from "@/lib/audit/logger"
 import { onMealCreated } from "@/lib/achievements/triggers"
+import { computeFoodRating } from "@/lib/nutrition/food-rating"
 
 export async function createMeal(formData: FormData) {
   try {
@@ -29,15 +30,27 @@ export async function createMeal(formData: FormData) {
         date: new Date(validatedData.date),
         notes: validatedData.notes,
         foodItems: {
-          create: validatedData.foodItems.map((item) => ({
-            name: item.name,
-            quantity: item.quantity,
-            unit: item.unit,
-            calories: item.calories,
-            protein: item.protein,
-            carbs: item.carbs,
-            fats: item.fats,
-          })),
+          create: validatedData.foodItems.map((item) => {
+            const r = computeFoodRating({
+              quantity: item.quantity,
+              unit: item.unit,
+              calories: item.calories,
+              protein: item.protein,
+              carbs: item.carbs,
+              fats: item.fats,
+            })
+            return {
+              name: item.name,
+              quantity: item.quantity,
+              unit: item.unit,
+              calories: item.calories,
+              protein: item.protein,
+              carbs: item.carbs,
+              fats: item.fats,
+              rating: r.rating,
+              ratingScore: r.score,
+            }
+          }),
         },
       },
       include: {
@@ -136,15 +149,27 @@ export async function updateMeal(mealId: string, formData: FormData) {
           date: new Date(validatedData.date),
           notes: validatedData.notes,
           foodItems: {
-            create: validatedData.foodItems.map((item) => ({
-              name: item.name,
-              quantity: item.quantity,
-              unit: item.unit,
-              calories: item.calories,
-              protein: item.protein,
-              carbs: item.carbs,
-              fats: item.fats,
-            })),
+            create: validatedData.foodItems.map((item) => {
+              const r = computeFoodRating({
+                quantity: item.quantity,
+                unit: item.unit,
+                calories: item.calories,
+                protein: item.protein,
+                carbs: item.carbs,
+                fats: item.fats,
+              })
+              return {
+                name: item.name,
+                quantity: item.quantity,
+                unit: item.unit,
+                calories: item.calories,
+                protein: item.protein,
+                carbs: item.carbs,
+                fats: item.fats,
+                rating: r.rating,
+                ratingScore: r.score,
+              }
+            }),
           },
         },
         include: {

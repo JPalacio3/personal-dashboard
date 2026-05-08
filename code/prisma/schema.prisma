@@ -66,6 +66,7 @@ model User {
   waterIntakes       WaterIntake[]
   waterGoal          WaterGoal?
   bodyMeasurements   BodyMeasurement[]
+  mealAiLogs         MealAiLog[]
 
   @@map("users")
 }
@@ -657,8 +658,9 @@ model Meal {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   foodItems FoodItem[]
+  aiLogs    MealAiLog[]
 
   @@index([userId, date])
   @@index([userId, updatedAt])
@@ -683,6 +685,10 @@ model FoodItem {
   protein   Float? // grams
   carbs     Float? // grams
   fats      Float? // grams
+  // Traffic-light rating + 0..100 score, computed by `computeFoodRating`.
+  // Both nullable so legacy rows (without macros) render as "—".
+  rating      FoodRating? // GREEN | YELLOW | RED
+  ratingScore Float?      @map("rating_score")
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
@@ -1583,4 +1589,42 @@ model BodyMeasurement {
   @@index([userId, date])
   @@index([userId, deletedAt])
   @@map("body_measurements")
+}
+
+// ============================================
+// FOOD RATING & AI MEAL LOGGING
+// ============================================
+
+enum FoodRating {
+  GREEN
+  YELLOW
+  RED
+}
+
+// Audit + state machine for AI-driven meal logging. The flow is:
+//   1) Client uploads (photo / text) → row inserted with status=PENDING
+//   2) Server fires n8n webhook async; updates aiResponse + status=PROCESSED
+//      on success or status=FAILED + errorMessage on failure
+//   3) Client polls GET /api/nutrition/ai-log/[id] until done, then renders
+//      the suggestions. User edits and saves → mealId is set.
+model MealAiLog {
+  id            String    @id @default(cuid())
+  userId        String    @map("user_id")
+  mealId        String?   @map("meal_id") // set after the user saves a Meal from suggestions
+  inputType     String    @map("input_type") // PHOTO | VOICE | TEXT
+  inputUrl      String?   @map("input_url") // local path or remote URL of the asset
+  inputText     String?   @map("input_text")
+  aiProvider    String    @map("ai_provider") // GEMINI | OPENAI | CLAUDE | UNKNOWN
+  aiResponse    Json?     @map("ai_response")
+  status        String    @default("PENDING") // PENDING | PROCESSED | FAILED
+  errorMessage  String?   @map("error_message")
+  processedAt   DateTime? @map("processed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meal Meal? @relation(fields: [mealId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, createdAt])
+  @@index([mealId])
+  @@map("meal_ai_logs")
 }
