@@ -41,6 +41,18 @@ export default async function NutritionPage() {
               Composición
             </Link>
             <Link
+              href="/dashboard/nutrition/score"
+              className="px-4 py-2 border border-orange-600 text-orange-600 dark:text-orange-400 dark:border-orange-400 rounded-lg hover:bg-orange-50 dark:hover:bg-orange-900/20 transition"
+            >
+              Life Score
+            </Link>
+            <Link
+              href="/dashboard/nutrition/plans"
+              className="px-4 py-2 border border-violet-600 text-violet-600 dark:text-violet-400 dark:border-violet-400 rounded-lg hover:bg-violet-50 dark:hover:bg-violet-900/20 transition"
+            >
+              Planes
+            </Link>
+            <Link
               href="/dashboard/nutrition/progress"
               className="px-4 py-2 border border-orange-600 text-orange-600 dark:text-orange-400 dark:border-orange-400 rounded-lg hover:bg-orange-50 dark:hover:bg-orange-900/20 transition"
             >

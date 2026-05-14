@@ -27,6 +27,8 @@ model User {
   // and body fat % go into BodyMeasurement so we can chart them over time.
   heightCm         Float? @map("height_cm")
   targetWeightKg   Float? @map("target_weight_kg")
+  // Active diet plan (D3). Drives the macro split applied to NutritionGoal.
+  activeDietPlan   DietPlan @default(BALANCED) @map("active_diet_plan")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -67,6 +69,7 @@ model User {
   waterGoal          WaterGoal?
   bodyMeasurements   BodyMeasurement[]
   mealAiLogs         MealAiLog[]
+  lifeScores         LifeScore[]
 
   @@map("users")
 }
@@ -708,6 +711,10 @@ model NutritionGoal {
   protein   Float // grams
   carbs     Float // grams
   fats      Float // grams
+  // Snapshot of the diet plan in force when this goal was created. Lets us
+  // reconstruct what plan a user was on at a point in time even if they
+  // change `User.activeDietPlan` later.
+  dietPlan  DietPlan? @map("diet_plan")
   date      DateTime  @unique @default(now())
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -1589,6 +1596,66 @@ model BodyMeasurement {
   @@index([userId, date])
   @@index([userId, deletedAt])
   @@map("body_measurements")
+}
+
+// ============================================
+// LIFE SCORE & DIET PLANS (D3)
+// ============================================
+
+enum DietPlan {
+  BALANCED
+  KETO
+  MEDITERRANEAN
+  HIGH_PROTEIN
+  LOW_CARB
+  VEGAN
+  VEGETARIAN
+  CUSTOM
+}
+
+// Weekly Lifesum-style health score (0..100). One row per user-week. The
+// `breakdown` Json captures the inputs used to compute the score so the UI
+// can show why the score is what it is — and so we can recalibrate weights
+// without losing history.
+model LifeScore {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  // Monday 00:00:00 of the ISO week the score covers (UTC).
+  weekStart DateTime @map("week_start")
+  score     Int // 0..100
+  // { foodRatings, macroAdherence, waterAdherence, mealConsistency, workoutDays, stepsAvg? }
+  breakdown Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStart])
+  @@index([userId, weekStart])
+  @@map("life_scores")
+}
+
+// Catalog of available diet plans. Seeded; one row per `DietPlan` enum
+// value (excluding CUSTOM). Macros are expressed as percentages of total
+// daily calories — `applyDietPlan` converts them to grams via NutritionGoal.
+model DietPlanTemplate {
+  id             String   @id @default(cuid())
+  plan           DietPlan @unique
+  name           String
+  description    String
+  // Reference baseline calories for the plan; users override per their goal.
+  dailyCalories  Int      @map("daily_calories")
+  proteinPercent Int      @map("protein_percent")
+  carbsPercent   Int      @map("carbs_percent")
+  fatsPercent    Int      @map("fats_percent")
+  // Sample meals for the UI showcase; not used for calculations.
+  sampleMeals    Json     @map("sample_meals")
+  isActive       Boolean  @default(true) @map("is_active")
+  sortOrder      Int      @default(0) @map("sort_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("diet_plan_templates")
 }
 
 // ============================================

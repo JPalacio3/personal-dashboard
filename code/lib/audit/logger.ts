@@ -76,6 +76,7 @@ export type AuditAction =
   | "BODY_MEASUREMENT_CREATED"
   | "BODY_MEASUREMENT_DELETED"
   | "USER_PROFILE_UPDATED"
+  | "DIET_PLAN_APPLIED"
 
 interface AuditLogData {
   userId?: string

@@ -11,6 +11,7 @@ import { useKeyboardVisible } from "@/lib/hooks/useKeyboardVisible"
 import CollapsibleFoodCard from "@/components/nutrition/CollapsibleFoodCard"
 import QuickMealBar from "@/components/nutrition/QuickMealBar"
 import AiLoggingHub from "@/components/nutrition/ai/AiLoggingHub"
+import CaloriesAdjustmentBanner from "@/components/nutrition/CaloriesAdjustmentBanner"
 import type { ParsedFoodItem } from "@/lib/nutrition/ai-logger"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -327,6 +328,9 @@ export default function MealForm({ meal }: MealFormProps) {
             <PlusIcon className="h-5 w-5" />
           </Button>
         </div>
+
+        {/* Calories adjustment banner (D3): goal + workout-derived surplus */}
+        {!isEditing && <CaloriesAdjustmentBanner />}
 
         {/* AI Logging — multi-channel input (photo / voice / text) */}
         {!isEditing && <AiLoggingHub onApply={handleAiSuggestions} />}

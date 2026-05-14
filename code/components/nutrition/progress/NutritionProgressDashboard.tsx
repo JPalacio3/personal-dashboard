@@ -4,6 +4,7 @@ import { useState } from "react"
 import NutritionFilters, { type NutritionFiltersState } from "./NutritionFilters"
 import NutritionProgressChart from "./NutritionProgressChart"
 import NutritionRecordsCard from "./NutritionRecordsCard"
+import LifeScoreCard from "@/components/nutrition/score/LifeScoreCard"
 
 interface NutritionRecordsData {
   bestCaloriesDay: { value: number; date: string } | null
@@ -25,6 +26,9 @@ export default function NutritionProgressDashboard() {
 
   return (
     <div className="space-y-6">
+      {/* Life Score (D3) — weekly health snapshot */}
+      <LifeScoreCard />
+
       {/* Filters */}
       <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
         <NutritionFilters onFiltersChange={setFilters} />

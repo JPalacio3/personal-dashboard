@@ -13,6 +13,7 @@ import { seedFinanceCatalogItems } from './catalog-items'
 import { seedGymCatalogItems } from './catalog-items-gym'
 import { seedFiscalCatalogItems } from './catalog-items-fiscal'
 import { seedAchievements } from './achievements'
+import { seedDietPlans } from './diet-plans'
 
 const prisma = new PrismaClient()
 
@@ -153,6 +154,11 @@ async function main() {
     // 7. Seed Achievements catalog
     console.log('📦 Phase 7: Achievements')
     await seedAchievements(prisma)
+    console.log('')
+
+    // 8. Seed Diet Plan Templates (D3)
+    console.log('📦 Phase 8: Diet Plans')
+    await seedDietPlans(prisma)
     console.log('')
 
     // Summary
