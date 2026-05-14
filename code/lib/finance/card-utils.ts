@@ -5,6 +5,7 @@
  * - Top 3 cards recommendation
  */
 
+import { addMonths, differenceInCalendarDays, startOfDay } from "date-fns"
 import { prisma } from "@/lib/db/prisma"
 import { getUtilization } from "@/lib/finance/cc-optimizer"
 
@@ -24,64 +25,72 @@ export interface CardRecommendation {
   utilizationLevel: "healthy" | "warning" | "danger"
 }
 
+// Clamp a (year, month, day) to a valid date — months with fewer days roll back
+// to their last day (e.g. cutoff 30 in Feb → 28/29). Month is 0-indexed.
+function clampDayToMonth(year: number, monthZeroIdx: number, day: number): Date {
+  const lastDay = new Date(year, monthZeroIdx + 1, 0).getDate()
+  return new Date(year, monthZeroIdx, Math.min(day, lastDay))
+}
+
 /**
- * Calculate days remaining until payment is due
+ * Calculate days from today until the payment due date of the billing cycle
+ * a purchase made TODAY would land in.
  *
- * Logic:
- * - If today <= cutoffDay → payment is paymentDay of next month
- * - If today > cutoffDay → payment is paymentDay of 2 months from now
+ * Cycle model:
+ *   1. Next cutoff = first cutoff date ≥ today.
+ *      - hoy.día <= cutoffDay → corte del mes actual
+ *      - hoy.día >  cutoffDay → corte del mes siguiente
+ *      (cutoffDay > daysInMonth se clampa al último día — corte 30 en feb = 28/29)
+ *   2. Payment date for that cycle:
+ *      - paymentDay >  cutoffDay → pago en el MISMO mes que el corte
+ *      - paymentDay <= cutoffDay → pago en el mes SIGUIENTE al corte
  */
 export function calculateDaysToPayment(
   cutoffDay: number,
   paymentDay: number,
   today: Date = new Date()
 ): number {
-  const currentDay = today.getDate()
-  const currentMonth = today.getMonth()
-  const currentYear = today.getFullYear()
+  const t = startOfDay(today)
 
-  let paymentDate: Date
+  const cutoffThisMonth = clampDayToMonth(t.getFullYear(), t.getMonth(), cutoffDay)
+  const nextCutoff =
+    differenceInCalendarDays(cutoffThisMonth, t) >= 0
+      ? cutoffThisMonth
+      : (() => {
+          const nm = addMonths(t, 1)
+          return clampDayToMonth(nm.getFullYear(), nm.getMonth(), cutoffDay)
+        })()
 
-  if (currentDay <= cutoffDay) {
-    // Payment is paymentDay of next month
-    const nextMonth = currentMonth + 1
-    const year = nextMonth > 11 ? currentYear + 1 : currentYear
-    const month = nextMonth > 11 ? 0 : nextMonth
-    const maxDay = new Date(year, month + 1, 0).getDate()
-    paymentDate = new Date(year, month, Math.min(paymentDay, maxDay))
-  } else {
-    // Payment is paymentDay of 2 months from now
-    const twoMonthsLater = currentMonth + 2
-    const year = twoMonthsLater > 11 ? currentYear + 1 : currentYear
-    const month = twoMonthsLater > 11 ? twoMonthsLater - 12 : twoMonthsLater
-    const maxDay = new Date(year, month + 1, 0).getDate()
-    paymentDate = new Date(year, month, Math.min(paymentDay, maxDay))
-  }
+  const paymentAnchor = paymentDay > cutoffDay ? nextCutoff : addMonths(nextCutoff, 1)
+  const paymentDate = clampDayToMonth(
+    paymentAnchor.getFullYear(),
+    paymentAnchor.getMonth(),
+    paymentDay,
+  )
 
-  const diffTime = paymentDate.getTime() - today.getTime()
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-  return Math.max(0, diffDays)
+  return Math.max(0, differenceInCalendarDays(paymentDate, t))
 }
 
 /**
- * Check if we are in the optimal purchase window (after cutoff)
- *
- * Returns true if today is between cutoffDay+1 and cutoffDay+20
- * (window where purchases go to next billing cycle)
+ * True if today is within the first 20 days after the most recent cutoff —
+ * the UX "optimal purchase window". Looks at the LAST cutoff (which may be
+ * in the previous month if today is early in the current month), not just
+ * this month's cutoff, so the badge stays accurate across month crossings.
  */
 export function isAfterCutoff(cutoffDay: number, today: Date = new Date()): boolean {
-  const currentDay = today.getDate()
-  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
+  const t = startOfDay(today)
+  const cutoffThisMonth = clampDayToMonth(t.getFullYear(), t.getMonth(), cutoffDay)
 
-  if (cutoffDay < daysInMonth - 20) {
-    // Simple case: cutoff doesn't wrap around month end
-    return currentDay > cutoffDay && currentDay <= cutoffDay + 20
-  } else {
-    // Wrap case: e.g., cutoff day 28, window extends to next month
-    if (currentDay > cutoffDay) return true
-    if (currentDay <= (cutoffDay + 20) - daysInMonth) return true
-    return false
-  }
+  const lastCutoff =
+    differenceInCalendarDays(t, cutoffThisMonth) >= 0
+      ? cutoffThisMonth
+      : (() => {
+          const pm = addMonths(t, -1)
+          return clampDayToMonth(pm.getFullYear(), pm.getMonth(), cutoffDay)
+        })()
+
+  const daysSinceCutoff = differenceInCalendarDays(t, lastCutoff)
+  return daysSinceCutoff > 0 && daysSinceCutoff <= 20
 }
 
 /**

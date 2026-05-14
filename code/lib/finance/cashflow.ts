@@ -1,6 +1,7 @@
 import { addDays, format, isAfter, isBefore, isSameDay, startOfDay } from "date-fns"
 import type { BillKind, InstallmentKind } from "@prisma/client"
 import { prisma } from "@/lib/db/prisma"
+import { summarizeBalances } from "@/lib/finance/account-utils"
 import { expandBillToOccurrences, listActiveBills } from "@/lib/finance/bills"
 import {
   expandInstallmentsToOccurrences,
@@ -48,15 +49,17 @@ export interface CashflowProjection {
 }
 
 /**
- * Sum of liquid (non-card) account balances for the user.
- * Used as the anchor for the projected balance series.
+ * Sum of liquid (non-card) account balances for the user, normalized to MXN.
+ * Anchors the projected balance series — must agree with the Balance Total
+ * card, so USD accounts are converted via the same exchange rate.
  */
 export async function getLiquidBalance(userId: string): Promise<number> {
-  const result = await prisma.financialAccount.aggregate({
-    _sum: { balance: true },
+  const accounts = await prisma.financialAccount.findMany({
     where: { userId, isActive: true, deletedAt: null },
+    select: { balance: true, currency: true },
   })
-  return result._sum.balance ?? 0
+  const summary = await summarizeBalances(accounts)
+  return summary.total
 }
 
 /**

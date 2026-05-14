@@ -1,5 +1,6 @@
 import { requireAuth } from "@/lib/auth/utils"
 import { prisma } from "@/lib/db/prisma"
+import { summarizeBalances } from "@/lib/finance/account-utils"
 import FinancialAccountList from "@/components/finance/accounts/FinancialAccountList"
 import FloatingActionButton from "@/components/ui/FloatingActionButton"
 import FinanceModeTabs from "@/components/finance/FinanceModeTabs"
@@ -15,6 +16,8 @@ export default async function AccountsPage() {
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   })
 
+  const balance = await summarizeBalances(accounts)
+
   return (
     <div className="p-8">
       <div className="max-w-4xl mx-auto">
@@ -25,7 +28,7 @@ export default async function AccountsPage() {
 
         <FinanceModeTabs accountCount={accounts.length} />
 
-        <FinancialAccountList accounts={accounts} />
+        <FinancialAccountList accounts={accounts} balance={balance} />
 
         {/* FAB */}
         <FloatingActionButton href="/dashboard/finance/accounts/new" title="Nueva Cuenta" />

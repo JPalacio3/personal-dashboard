@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { deleteFinancialAccount } from "@/app/dashboard/finance/accounts/actions"
 import { TrashIcon, PencilIcon, PlusIcon, BanknotesIcon } from "@heroicons/react/24/outline"
+import AccountBalanceSummary from "@/components/finance/accounts/AccountBalanceSummary"
+import type { AccountBalanceBreakdown } from "@/lib/finance/account-utils"
 
 const ACCOUNT_TYPE_CONFIG: Record<string, { label: string; icon: string; bgColor: string; textColor: string; borderColor: string }> = {
   DEBIT_CARD: { label: "Debito", icon: "💳", bgColor: "bg-blue-50 dark:bg-blue-900/20", textColor: "text-blue-700 dark:text-blue-300", borderColor: "border-blue-200 dark:border-blue-700" },
@@ -25,13 +27,12 @@ interface FinancialAccount {
 
 interface FinancialAccountListProps {
   accounts: FinancialAccount[]
+  balance: AccountBalanceBreakdown
 }
 
-export default function FinancialAccountList({ accounts }: FinancialAccountListProps) {
+export default function FinancialAccountList({ accounts, balance }: FinancialAccountListProps) {
   const router = useRouter()
   const [deletingId, setDeletingId] = useState<string | null>(null)
-
-  const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0)
 
   const handleDelete = async (accountId: string) => {
     if (!confirm("¿Estas seguro de que quieres eliminar esta cuenta?")) return
@@ -71,11 +72,7 @@ export default function FinancialAccountList({ accounts }: FinancialAccountListP
   return (
     <div className="space-y-6">
       {/* Balance Total */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg shadow-lg p-6 text-white">
-        <p className="text-blue-100 text-sm font-medium">Balance Total</p>
-        <p className="text-2xl sm:text-3xl font-bold mt-1 truncate">${totalBalance.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</p>
-        <p className="text-blue-200 text-sm mt-1">{accounts.length} cuenta{accounts.length !== 1 ? "s" : ""} activa{accounts.length !== 1 ? "s" : ""}</p>
-      </div>
+      <AccountBalanceSummary balance={balance} variant="hero" />
 
       {/* Account Cards */}
       <div className="space-y-3">

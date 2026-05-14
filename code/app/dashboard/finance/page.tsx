@@ -1,6 +1,7 @@
 import { endOfMonth, endOfWeek, startOfMonth, startOfWeek } from "date-fns"
 import { requireAuth } from "@/lib/auth/utils"
 import { prisma } from "@/lib/db/prisma"
+import { calculateTotalBalance } from "@/lib/finance/account-utils"
 import { projectCashFlow } from "@/lib/finance/cashflow"
 import { computeSafeToSpend } from "@/lib/finance/safe-to-spend"
 import TransactionList from "@/components/finance/TransactionList"
@@ -9,6 +10,7 @@ import Top3CardsWidget from "@/components/finance/cards/Top3CardsWidget"
 import FinanceModeTabs from "@/components/finance/FinanceModeTabs"
 import FinanceCalendar from "@/components/finance/calendar/FinanceCalendar"
 import SafeToSpendCard from "@/components/finance/SafeToSpendCard"
+import AccountBalanceSummary from "@/components/finance/accounts/AccountBalanceSummary"
 
 export default async function FinancePage() {
   const user = await requireAuth()
@@ -17,7 +19,7 @@ export default async function FinancePage() {
   const calStart = startOfWeek(startOfMonth(now), { weekStartsOn: 1 })
   const calEnd = endOfWeek(endOfMonth(now), { weekStartsOn: 1 })
 
-  const [transactions, accountCount, cardCount, billCount, accounts, projection, safeToSpend] = await Promise.all([
+  const [transactions, accountCount, cardCount, billCount, balance, projection, safeToSpend] = await Promise.all([
     prisma.transaction.findMany({
       where: { userId: user.id },
       include: {
@@ -36,15 +38,11 @@ export default async function FinancePage() {
     prisma.recurringBill.count({
       where: { userId: user.id, isActive: true, deletedAt: null },
     }),
-    prisma.financialAccount.findMany({
-      where: { userId: user.id, isActive: true },
-      select: { balance: true },
-    }),
+    calculateTotalBalance(user.id),
     projectCashFlow(user.id, calStart, calEnd),
     computeSafeToSpend(user.id),
   ])
 
-  const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0)
   const hasBills = billCount > 0
   const hasFinanceData = accountCount > 0
 
@@ -75,13 +73,7 @@ export default async function FinancePage() {
         {(accountCount > 0 || cardCount > 0) && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             {accountCount > 0 && (
-              <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg shadow-lg p-4 text-white">
-                <p className="text-blue-100 text-sm">Balance Total en Cuentas</p>
-                <p className="text-2xl font-bold mt-1">
-                  ${totalBalance.toLocaleString("es-MX", { minimumFractionDigits: 2 })}
-                </p>
-                <p className="text-blue-200 text-xs mt-1">{accountCount} cuenta{accountCount !== 1 ? "s" : ""}</p>
-              </div>
+              <AccountBalanceSummary balance={balance} variant="compact" />
             )}
             {cardCount > 0 && (
               <Top3CardsWidget />
