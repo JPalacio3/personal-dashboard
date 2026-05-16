@@ -168,6 +168,34 @@ usuario apaga las notificaciones **sin cerrar sesión**. Idempotente.
 
 **Response `200`:** `{ "success": true }`
 
+### 2.3 `POST /api/mobile/notifications/test`
+
+Envía un push de prueba **al propio dispositivo** que hace la petición. Para QA
+del cliente (notificación + deeplink) y para un botón "enviar notificación de
+prueba" en ajustes. No dispara reminders reales ni afecta a otros usuarios.
+
+**Request body (todo opcional):**
+
+```jsonc
+{
+  "kind": "BILL_DUE",   // default "BILL_DUE" — cualquier valor de NotificationKind
+  "entityId": "clx..."   // default "test" — útil para probar un deeplink real
+}
+```
+
+El `module` se deriva del `kind`. El push llega con `data.title`/`data.body` de
+prueba y el `deeplink` correspondiente.
+
+**Response `200`:** `{ "success": true, "messageId": "projects/.../messages/..." }`
+
+**Errores:**
+
+| Código | `error` | Causa |
+|--------|---------|-------|
+| `409` | `no_fcm_token` | El dispositivo no registró su token (llamar `PUT /token` antes) |
+| `502` | `fcm_send_failed` | FCM rechazó el envío (incluye `status` y `tokenInvalid`) |
+| `503` | `fcm_not_configured` | `FCM_SERVICE_ACCOUNT_BASE64` no está en el servidor |
+
 ---
 
 ## 3. Preferencias / toggles
@@ -272,6 +300,7 @@ Notas para el cliente Android:
 |--------|------|-------------|
 | `PUT` | `/api/mobile/notifications/token` | Registrar / rotar FCM token |
 | `DELETE` | `/api/mobile/notifications/token` | Quitar FCM token (apagar push) |
+| `POST` | `/api/mobile/notifications/test` | Enviar push de prueba al propio dispositivo |
 | `GET` | `/api/mobile/notifications/preferences` | Leer toggles (ETag/304) |
 | `PUT` | `/api/mobile/notifications/preferences` | Actualizar toggles |
 
@@ -385,7 +414,7 @@ tokens que FCM reporte como muertos; (5) registra en `notification_logs`.
 | Migración `20260516170450_add_notification_log_b2` | ✅ Aplicada en dev |
 | Campos `SyncDevice.fcmToken` / `fcmTokenUpdatedAt` | ✅ |
 | `NotificationPreference` + enum `NotificationKind` + `NotificationLog` | ✅ |
-| Endpoints `/notifications/token` y `/notifications/preferences` (B1) | ✅ |
+| Endpoints `/notifications/{token,preferences,test}` (B1) | ✅ |
 | `lib/notifications/fcm-sender.ts` (FCM HTTP v1) | ✅ |
 | Cron `/api/cron/notifications` + evaluadores de reminders (B2) | ✅ |
 | Credencial `FCM_SERVICE_ACCOUNT_BASE64` en el entorno | ⏳ Pendiente de aprovisionar |
