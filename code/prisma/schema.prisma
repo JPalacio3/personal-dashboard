@@ -70,6 +70,8 @@ model User {
   bodyMeasurements   BodyMeasurement[]
   mealAiLogs         MealAiLog[]
   lifeScores         LifeScore[]
+  notificationPrefs  NotificationPreference[]
+  notificationLogs   NotificationLog[]
 
   @@map("users")
 }
@@ -1351,6 +1353,8 @@ model SyncDevice {
   appVersion         String?
   userAgent          String?
   currentTokenFamily String? // rotación refresh tokens
+  fcmToken           String? // FCM registration token para push (null = sin push)
+  fcmTokenUpdatedAt  DateTime?
   lastSyncAt         DateTime?
   lastPushedAt       DateTime?
   lastLoginAt        DateTime  @default(now())
@@ -1363,6 +1367,63 @@ model SyncDevice {
   @@index([userId])
   @@index([userId, revokedAt])
   @@map("sync_devices")
+}
+
+// ============================================
+// NOTIFICATIONS — Push preferences (B1)
+// ============================================
+
+// Tipos de notificación push por módulo. Usados en NotificationPreference
+// (toggles de la pantalla de ajustes) y en el campo data.kind del payload FCM.
+enum NotificationKind {
+  WORKOUT_REMINDER // gym — recordatorio de entrenamiento
+  WORKOUT_STREAK_RISK // gym — racha en peligro
+  ACHIEVEMENT_UNLOCKED // gym — logro desbloqueado
+  MEAL_REMINDER // nutrición — recordatorio de comida
+  WATER_REMINDER // nutrición — recordatorio de hidratación
+  BILL_DUE // finanzas — bill recurrente por vencer
+  INSTALLMENT_DUE // finanzas — pago de MSI/deuda por vencer
+  FAMILY_EVENT // family — evento próximo
+  FAMILY_REMINDER // family — recordatorio de family CRM
+}
+
+// Toggle por usuario y por tipo de notificación. La ausencia de fila se
+// interpreta como pushEnabled=true (opt-out). Se consume vía REST dedicado
+// (/api/mobile/notifications/preferences), NO por sync delta.
+model NotificationPreference {
+  id          String           @id @default(cuid())
+  userId      String
+  kind        NotificationKind
+  pushEnabled Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind])
+  @@index([userId])
+  @@map("notification_preferences")
+}
+
+// Registro de cada push enviado por el cron de reminders (B2). Sirve para
+// deduplicar: el unique (userId,kind,entityId,sentOn) impide reenviar la misma
+// notificación el mismo día aunque el cron corra varias veces.
+model NotificationLog {
+  id          String           @id @default(cuid())
+  userId      String
+  kind        NotificationKind
+  entityId    String // id de la entidad que disparó la notificación
+  sentOn      DateTime @db.Date // día del envío (sin hora) — clave de dedup
+  title       String
+  body        String
+  deviceCount Int // a cuántos dispositivos se entregó
+  createdAt   DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, entityId, sentOn])
+  @@index([userId])
+  @@map("notification_logs")
 }
 
 model SyncOperationLog {
