@@ -84,7 +84,7 @@ COPY --from=deps --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
 
 # Instalar SOLO Prisma CLI (sin dependencias pesadas)
-RUN npm install --global --no-save prisma@5.22.0 && \
+RUN npm install --global --no-save prisma@6.19.3 && \
     npm cache clean --force
 
 # Copiar script de entrypoint
