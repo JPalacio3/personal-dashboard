@@ -95,6 +95,8 @@ services:
       RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL}
       # Cron
       CRON_SECRET: ${CRON_SECRET}
+      # Push notifications (FCM HTTP v1) — service account JSON en base64
+      FCM_SERVICE_ACCOUNT_BASE64: ${FCM_SERVICE_ACCOUNT_BASE64}
       # AI Platform integration
       N8N_BASE_URL: http://n8n:5678
       FLOWISE_BASE_URL: http://flowise:3001
