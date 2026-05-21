@@ -4,7 +4,9 @@
 >
 > **Auth**: `Authorization: Bearer <accessJwt>`.
 >
-> **Última actualización**: 2026-05-20.
+> **Última actualización**: 2026-05-21 — validación contra `code/lib/nutrition/diet-plans-catalog.ts` en `main`.
+>
+> **Estado de despliegue**: implementado en `main` desde PR #46 (mergeado 2026-05-21 00:06 UTC). Disponible en producción tras `make prod-build` en el host. **Sin migración**: es una constante en runtime (`code/lib/nutrition/diet-plans-catalog.ts`), no hay tabla seedeada.
 
 ---
 
@@ -28,7 +30,21 @@ If-None-Match: "<etag>"     # opcional
 
 ### Response
 
-**200 OK**:
+**200 OK** — set completo de 7 items en este orden exacto:
+
+| `plan` | `name` | `icon` | `macros` (P / C / F %) | `calorieAdjustment` |
+|---|---|---|---|---|
+| `BALANCED` | Balanced | 🥗 | 25 / 50 / 25 | 0 |
+| `KETO` | Keto | 🥑 | 25 / 5 / 70 | 0 |
+| `MEDITERRANEAN` | Mediterranean | 🐟 | 20 / 50 / 30 | 0 |
+| `HIGH_PROTEIN` | High Protein | 🍗 | 40 / 35 / 25 | 0 |
+| `LOW_CARB` | Low Carb | 🥦 | 30 / 20 / 50 | 0 |
+| `VEGAN` | Vegan | 🌱 | 20 / 55 / 25 | 0 |
+| `VEGETARIAN` | Vegetarian | 🥚 | 22 / 53 / 25 | 0 |
+
+> ⚠️ **Drift vs cliente A4**: el cliente asumió `KETO` con icono 🥩. El backend usa **🥑** (aguacate). Otros iconos: ajustar en el cliente para alinear con la grid renderizada.
+
+Ejemplo de respuesta JSON (truncada a 2 items por brevedad):
 
 ```json
 {
@@ -68,6 +84,39 @@ If-None-Match: "<etag>"     # opcional
 | `calorieAdjustment` | `number` | Delta sobre TDEE (kcal). 0 = mantenimiento |
 
 > **No incluido en el MVP**: `sampleMeals`. Si el cliente lo necesita en M5, se agrega como follow-up.
+
+### Sobre el slot `CUSTOM`
+
+El enum Prisma `DietPlan` tiene **8** valores: los 7 listados arriba **+ `CUSTOM`**. El endpoint `/diet-plans/catalog` devuelve **solo los 7 fijos** — no incluye `CUSTOM` porque no tiene macros/icon predefinidos.
+
+✅ **Confirmación**: el cliente pinta el slot `CUSTOM` por su cuenta (8º card en la grid M5-E con icono y CTA propios). Cuando el user crea uno custom, se persiste como `userNutritionPreference.dietPlan = "CUSTOM"` + macros guardados en el propio `NutritionGoal`/`UserNutritionPreference`.
+
+### Sobre `calorieAdjustment`
+
+Fijo en **0** para los 7 planes hoy. Se incluye en el DTO como placeholder para futuras variantes "cutting" / "bulking" sin breaking change. El cliente puede ignorarlo o sumarlo al TDEE — ambas opciones son válidas con el valor actual (0).
+
+---
+
+## Curl fixture (QA manual)
+
+```bash
+curl -sS -H "Authorization: Bearer $TOKEN" \
+  "https://dashboard.malacaran8n.uk/api/mobile/diet-plans/catalog" | jq
+```
+
+Respuesta esperada: 200 con 7 items + ETag. El ETag es **estable entre deploys** mientras la constante no cambie — útil para cachearlo agresivamente.
+
+---
+
+## Resumen de respuestas a las 5 confirmaciones del cliente
+
+| # | Pregunta del cliente | Realidad en `main` |
+|---|---|---|
+| 1 | Macros fijos de los 6 planes restantes | ✅ Listados en la tabla de §Response |
+| 2 | `calorieAdjustment` fijo en 0 | ✅ Sí — placeholder para futuro |
+| 3 | `icon` emoji literal por plan | ✅ Listados en tabla. ⚠️ KETO=🥑 no 🥩 |
+| 4 | Tabla seedeada o runtime | ✅ **Runtime constant** (no migration); el cliente nunca toca DB |
+| 5 | CUSTOM lo pinta el cliente | ✅ Correcto — backend solo devuelve los 7 fijos |
 
 ---
 
