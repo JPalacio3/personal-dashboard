@@ -59,6 +59,7 @@ coverage/
 .claude/plans/
 .claude/settings.local.json
 .claude/.cache/
+.claude/commands/
 *.plan.md
 docs/2026-05-03-plan-mejoras-multimodulo.md
 
