@@ -183,7 +183,7 @@ Render sugerido: `"${threshold.weightKg} kg en ${catalogItem.name}"` → `"100 k
   1. Actualizar `user_achievements.notified = 1` localmente.
   2. Disparar PUT `/achievements/{id}/notified`.
   3. Si el PUT falla (offline), reintentar en el siguiente boot.
-- Push `ACHIEVEMENT_UNLOCKED`: el cliente recibe `data.kind = "ACHIEVEMENT_UNLOCKED"` y dispara un `GET /api/mobile/achievements` para reconciliar local.
+- Push `ACHIEVEMENT_UNLOCKED`: **el backend NO emite este push hoy**. El engine (`lib/achievements/triggers.ts`) crea el `UserAchievement` con `notified=false` y registra `AuditLog`, pero no llama a `fcm-sender`. El cliente descubre nuevos unlocks haciendo `GET /api/mobile/achievements` al boot / pull-to-refresh / después de acciones que pueden disparar logros (workout/meal/transaction/event creados). Cuando se cablée el dispatch FCM server-side, el cliente recibirá `data.kind = "ACHIEVEMENT_UNLOCKED"` y podrá refrescar de inmediato. Ver [`BACKEND_API_NOTIFICATIONS.md`](./BACKEND_API_NOTIFICATIONS.md) §7.2.
 
 ---
 

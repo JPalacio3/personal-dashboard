@@ -7,7 +7,9 @@
 > **Estado:** **implementado** — B1 (endpoints) + B2 (cron de reminders).
 > Pendiente: aprovisionar la credencial FCM en el entorno (ver §6) y agendar el
 > cron (ver §7).
-> **Última actualización:** 2026-05-16
+> **Última actualización:** 2026-05-21 — sprint M4 cerrado: `ACHIEVEMENT_UNLOCKED`
+> y `WATER_REMINDER` confirmados en producción con `data.kind` en
+> `SCREAMING_SNAKE_CASE`. Fuentes de disparo aclaradas en §7.2.
 
 ---
 
@@ -92,20 +94,25 @@ excluye al dispositivo de cualquier envío — no hay estado huérfano.
 
 ### 1.2 `NotificationKind` (enum)
 
-Valores del enum Prisma. Viajan como **string** en JSON. Se usan en los toggles
-de ajustes y en `data.kind` del payload FCM.
+Valores del enum Prisma. Viajan como **string** en JSON **en formato
+`SCREAMING_SNAKE_CASE`** (el cliente parsea con `NotificationKind.fromWire`
+que compara con `.name` del enum Kotlin — ver
+`shared/notifications/NotificationKind.kt`). No hay mapeo en el sender:
+`data.kind` sale del backend con el valor literal del enum Prisma.
 
-| Valor | Módulo | Significado |
-|-------|--------|-------------|
-| `WORKOUT_REMINDER` | gym | Recordatorio de entrenamiento |
-| `WORKOUT_STREAK_RISK` | gym | Racha de entrenamiento en peligro |
-| `ACHIEVEMENT_UNLOCKED` | gym | Logro / badge desbloqueado |
-| `MEAL_REMINDER` | nutrition | Recordatorio de comida |
-| `WATER_REMINDER` | nutrition | Recordatorio de hidratación |
-| `BILL_DUE` | finance | Bill recurrente por vencer |
-| `INSTALLMENT_DUE` | finance | Pago de MSI / deuda por vencer |
-| `FAMILY_EVENT` | family | Evento próximo |
-| `FAMILY_REMINDER` | family | Recordatorio de family CRM |
+Se usan en los toggles de ajustes y en `data.kind` del payload FCM.
+
+| Valor | Módulo | Significado | Fuente de disparo |
+|-------|--------|-------------|--------------------|
+| `WORKOUT_REMINDER` | gym | Recordatorio de entrenamiento | — (no cableada) |
+| `WORKOUT_STREAK_RISK` | gym | Racha de entrenamiento en peligro | — (no cableada) |
+| `ACHIEVEMENT_UNLOCKED` | gym | Logro / badge desbloqueado | — server **no emite push hoy** (cliente refresca con `GET /achievements`) |
+| `MEAL_REMINDER` | nutrition | Recordatorio de comida | — (no cableada) |
+| `WATER_REMINDER` | nutrition | Recordatorio de hidratación | — server **no emite**; cliente programa local con WorkManager |
+| `BILL_DUE` | finance | Bill recurrente por vencer | Cron diario (B2) |
+| `INSTALLMENT_DUE` | finance | Pago de MSI / deuda por vencer | Cron diario (B2) |
+| `FAMILY_EVENT` | family | Evento próximo | Cron diario (B2) |
+| `FAMILY_REMINDER` | family | Recordatorio de family CRM | Cron diario (B2) |
 
 ### 1.3 `NotificationPreference`
 
@@ -391,11 +398,30 @@ que correrlo dos veces el mismo día no reenvía nada.
 | `FAMILY_EVENT` | `Event` que ocurre mañana |
 | `FAMILY_REMINDER` | `Reminder` (no completado) con `dueDate` hoy |
 
-Los `kind` de gym/nutrición (`WORKOUT_REMINDER`, `WORKOUT_STREAK_RISK`,
-`ACHIEVEMENT_UNLOCKED`, `MEAL_REMINDER`, `WATER_REMINDER`) existen en el enum y
-sus toggles ya funcionan, pero **aún no tienen fuente de disparo** en el cron:
-requieren una hora configurable por usuario o son event-driven. Se conectarán
-cuando exista esa configuración — no bloquean al cliente.
+**Decisiones M4 sobre `ACHIEVEMENT_UNLOCKED` y `WATER_REMINDER`** (2026-05-20):
+
+- **`ACHIEVEMENT_UNLOCKED`** → **server NO emite push hoy**. El engine de
+  logros (`lib/achievements/triggers.ts`) crea un `UserAchievement` con
+  `notified=false` y registra `AuditLog`, pero **no llama a `fcm-sender`**.
+  Hasta que se cablée el dispatch en el engine, el cliente descubre nuevos
+  unlocks con `GET /api/mobile/achievements` (poll al boot / refresh manual)
+  y los muestra como toast, marcándolos con `PUT /achievements/{id}/notified`
+  (ver [`BACKEND_API_ACHIEVEMENTS.md`](./BACKEND_API_ACHIEVEMENTS.md)).
+- **`WATER_REMINDER`** → **server NO emite**. El cliente programa el
+  recordatorio localmente con WorkManager (`PeriodicWorkRequest`) usando
+  `water_goal.reminderIntervalHours` leído vía `GET /api/mobile/water/goal`.
+  No hay cron server-side; respeta DnD del dispositivo (ver
+  [`BACKEND_API_WATER.md`](./BACKEND_API_WATER.md) §6).
+
+> **Importancia para el cliente**: el enum y el toggle existen para que el
+> cliente pueda mostrar la fila en ajustes y construir notificaciones locales
+> con el mismo `data.kind` del resto del stack. Pero **ningún push de estos
+> dos `kind` llega vía FCM desde el backend** en la implementación actual.
+
+Los demás `kind` de gym/nutrición (`WORKOUT_REMINDER`, `WORKOUT_STREAK_RISK`,
+`MEAL_REMINDER`) existen en el enum y sus toggles ya funcionan, pero **aún no
+tienen fuente de disparo**: requieren una hora configurable por usuario. Se
+conectarán cuando exista esa configuración — no bloquean al cliente.
 
 ### 7.3 Flujo por candidato
 
@@ -410,18 +436,26 @@ tokens que FCM reporte como muertos; (5) registra en `notification_logs`.
 
 | Item | Estado |
 |------|--------|
-| Migración `20260516164939_add_notifications_b1` | ✅ Aplicada en dev |
-| Migración `20260516170450_add_notification_log_b2` | ✅ Aplicada en dev |
+| Migración `20260516164939_add_notifications_b1` | ✅ Aplicada en dev + prod |
+| Migración `20260516170450_add_notification_log_b2` | ✅ Aplicada en dev + prod |
 | Campos `SyncDevice.fcmToken` / `fcmTokenUpdatedAt` | ✅ |
 | `NotificationPreference` + enum `NotificationKind` + `NotificationLog` | ✅ |
-| Endpoints `/notifications/{token,preferences,test}` (B1) | ✅ |
-| `lib/notifications/fcm-sender.ts` (FCM HTTP v1) | ✅ |
-| Cron `/api/cron/notifications` + evaluadores de reminders (B2) | ✅ |
-| Credencial `FCM_SERVICE_ACCOUNT_BASE64` en el entorno | ⏳ Pendiente de aprovisionar |
+| Endpoints `/notifications/{token,preferences,test}` (B1) | ✅ Producción |
+| `lib/notifications/fcm-sender.ts` (FCM HTTP v1) | ✅ Producción |
+| Cron `/api/cron/notifications` + evaluadores de reminders (B2) | ✅ Producción |
+| `ACHIEVEMENT_UNLOCKED` — enum + toggle | ✅ Producción (push FCM **no cableado**; cliente descubre con `GET /achievements`) |
+| `WATER_REMINDER` — enum + toggle | ✅ Producción (push FCM **no aplica**; cliente programa local con WorkManager) |
+| Credencial `FCM_SERVICE_ACCOUNT_BASE64` en el entorno | ✅ Aprovisionada (PR #45) |
 | Agendar el cron 1×/día (n8n / crontab) | ⏳ Pendiente |
-| Despliegue a staging / prod | ⏳ Tras merge del PR + `migrate deploy` |
+| Despliegue a staging / prod | ✅ |
 
-**Para que el push funcione end-to-end falta solo configuración, no código:**
-(1) aprovisionar la credencial FCM (§6) y (2) agendar el cron (§7). Los
-endpoints de token + preferences ya son consumibles por el cliente Android
-desde ahora.
+**Para que el push de finance/family funcione end-to-end falta solo agendar el
+cron diario (§7).** La credencial FCM ya está aprovisionada (PR #45) y los
+endpoints de token + preferences están en producción desde el sprint B1.
+
+**`ACHIEVEMENT_UNLOCKED`** queda como follow-up backend: cuando el engine
+cableé el envío FCM dentro de `triggers.ts`, el cliente recibirá el push y
+podrá refrescar de inmediato en vez de hacerlo en el siguiente boot. No
+bloquea M4 — el flujo "unlock → toast" funciona con poll del endpoint REST.
+
+**`WATER_REMINDER`** no requiere acción server: es 100% cliente.
