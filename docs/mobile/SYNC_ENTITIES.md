@@ -2,7 +2,7 @@
 
 > **Propósito**: spec única de las entidades que el cliente Android (KMM) recibe vía `POST /api/mobile/sync/pull` y envía vía `POST /api/mobile/sync/push`. Úsala como contrato cuando definas SQLDelight, DTOs Ktor y mapeos repo. Mantener este documento alineado con `code/lib/sync/entities.ts` y `code/prisma/schema.prisma`.
 >
-> **Última verificación**: 2026-05-02 contra `feature/mobile-backend-sync` y schema vivo de la DB de producción (`dashboard-postgres`).
+> **Última verificación**: 2026-05-20 — agregada `body_measurement` (M4-A).
 
 ---
 
@@ -148,6 +148,7 @@ Todas las entidades incluyen `id`, `createdAt`, `updatedAt`, `deletedAt` (soft d
 | 13 | `time_log` | `time_logs` | `TimeLog` | userScoped | — | 2 |
 | 14 | `event` | `events` | `Event` | userScoped | — | 2 |
 | 15 | `reminder` | `reminders` | `Reminder` | userScoped | — | 1 |
+| 16 | `body_measurement` | `body_measurements` | `BodyMeasurement` | userScoped | — | 1 |
 
 **Regla de orden de pull para evitar FK rotas en cliente**: order asc → name asc. Aplica el mismo orden al ejecutar inserts batch en SQLDelight.
 
@@ -396,6 +397,27 @@ Todas las entidades incluyen `id`, `createdAt`, `updatedAt`, `deletedAt` (soft d
 | `completed` | `boolean` | `INTEGER NOT NULL DEFAULT 0` | |
 | `createdAt` / `updatedAt` / `deletedAt` | | | |
 
+### 3.16 `body_measurement` → `body_measurements`
+
+Snapshot periódico de medidas corporales. Soft delete habilitado (`deletedAt`). Todos los campos métricos son nullable — el cliente puede subir solo peso, o peso + RHR, etc.
+
+| Campo | Tipo | SQLDelight | Notas |
+|---|---|---|---|
+| `id` | `string` | `TEXT NOT NULL` (PK) | |
+| `userId` | — | — | scope |
+| `date` | `string` (ISO) | `INTEGER NOT NULL` | día de la medición |
+| `weightKg` | `number?` | `REAL` | kg |
+| `bodyFatPercent` | `number?` | `REAL` | 0..100 |
+| `waistCm` | `number?` | `REAL` | cm |
+| `hipCm` | `number?` | `REAL` | cm |
+| `chestCm` | `number?` | `REAL` | cm |
+| `armCm` | `number?` | `REAL` | cm |
+| `thighCm` | `number?` | `REAL` | cm |
+| `neckCm` | `number?` | `REAL` | cm |
+| `restingHeartRate` | `number?` | `INTEGER` | bpm |
+| `notes` | `string?` | `TEXT` | |
+| `createdAt` / `updatedAt` / `deletedAt` | | | |
+
 ---
 
 ## 4. Catálogos (`/api/mobile/catalog`)
@@ -482,11 +504,12 @@ object SyncEntities {
     const val TIME_LOG = "time_log"
     const val EVENT = "event"
     const val REMINDER = "reminder"
+    const val BODY_MEASUREMENT = "body_measurement"
 
     // Pull/push en este orden
     val ORDERED = listOf(
         WORKOUT, MEAL, NUTRITION_GOAL, FINANCIAL_ACCOUNT, CREDIT_CARD,
-        BUDGET, FAMILY_MEMBER, REMINDER,                              // order=1
+        BUDGET, FAMILY_MEMBER, REMINDER, BODY_MEASUREMENT,            // order=1
         CARDIO_SESSION, EXERCISE, FOOD_ITEM, TRANSACTION,
         TIME_LOG, EVENT,                                              // order=2
         EXERCISE_SET                                                  // order=3
@@ -520,7 +543,7 @@ object SyncEntities {
 
 ## 6. Checklist de implementación móvil
 
-- [ ] Crear los 15 archivos `.sq` con el schema de §3 (incluir índices `(updatedAt)` y `(deletedAt)` por entidad).
+- [ ] Crear los 16 archivos `.sq` con el schema de §3 (incluir índices `(updatedAt)` y `(deletedAt)` por entidad).
 - [ ] Crear `catalog_items.sq` y tabla `catalog_meta(etag TEXT, fetched_at INTEGER)`.
 - [ ] Crear `sync_meta.sq` y `sync_outbox.sq`.
 - [ ] Generar 16 DTOs `@Serializable` (15 entidades + `CatalogItemDto`).

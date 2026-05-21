@@ -16,6 +16,7 @@ export type SyncEntityName =
   | "time_log"
   | "event"
   | "reminder"
+  | "body_measurement"
 
 type PrismaDelegate = {
   findMany: (args: unknown) => Promise<unknown[]>
@@ -150,6 +151,12 @@ export const SYNC_ENTITIES: Record<SyncEntityName, SyncEntityConfig> = {
   reminder: {
     name: "reminder",
     delegate: prisma.reminder as unknown as PrismaDelegate,
+    userScoped: true,
+    order: 1,
+  },
+  body_measurement: {
+    name: "body_measurement",
+    delegate: prisma.bodyMeasurement as unknown as PrismaDelegate,
     userScoped: true,
     order: 1,
   },
