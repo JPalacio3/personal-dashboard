@@ -78,7 +78,18 @@ function computeFirstOccurrence(
     case "WEEKLY":
     case "BIWEEKLY": {
       const stride = bill.frequency === "WEEKLY" ? 7 : 14
-      const anchor = startOfDay(bill.startDate)
+      let anchor = startOfDay(bill.startDate)
+      // Honor dayOfWeek (0=Sun..6=Sat, convención JS getDay): desplaza el anchor
+      // al primer día con ese weekday en/después de startDate. La fase de
+      // BIWEEKLY se conserva desde ese anchor, así toda ocurrencia cae en el
+      // weekday elegido. Si es null (datos legacy) cae al weekday de startDate.
+      if (bill.dayOfWeek != null) {
+        const shift = (bill.dayOfWeek - anchor.getDay() + 7) % 7
+        anchor = addDays(anchor, shift)
+      }
+      // El anchor puede caer después de startDate (y del target) tras el shift;
+      // en ese caso la primera ocurrencia es el anchor mismo.
+      if (isBefore(target, anchor)) return anchor
       const days = Math.max(0, Math.ceil((target.getTime() - anchor.getTime()) / 86_400_000))
       const remainder = days % stride
       const offset = remainder === 0 ? 0 : stride - remainder
