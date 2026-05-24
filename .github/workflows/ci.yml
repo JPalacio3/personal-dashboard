@@ -1,0 +1,101 @@
+name: CI — Lint, Type Check, Build
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: dashboard
+          POSTGRES_USER: dashboard_user
+          POSTGRES_PASSWORD: testpw
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: "npm"
+          cache-dependency-path: code/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./code
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate Prisma Client
+        working-directory: ./code
+        env:
+          DATABASE_URL: postgresql://dashboard_user:testpw@localhost:5432/dashboard
+        run: npx prisma generate
+
+      - name: Run ESLint
+        working-directory: ./code
+        run: npm run lint -- --max-warnings=0
+
+      - name: TypeScript type check
+        working-directory: ./code
+        run: npx tsc --noEmit
+
+      - name: Build Next.js
+        working-directory: ./code
+        env:
+          DATABASE_URL: postgresql://dashboard_user:testpw@localhost:5432/dashboard
+        run: npm run build
+
+  migrations:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: dashboard
+          POSTGRES_USER: dashboard_user
+          POSTGRES_PASSWORD: testpw
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: "npm"
+          cache-dependency-path: code/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./code
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify migrations are clean
+        working-directory: ./code
+        env:
+          DATABASE_URL: postgresql://dashboard_user:testpw@localhost:5432/database
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy --skip-generate
+          npx prisma migrate status
